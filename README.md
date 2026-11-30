@@ -2,7 +2,7 @@
 
 gsmtap-rs is a Rust GSMTAP library, a web workbench for inspecting and
 forwarding live GSMTAP traffic, and a set of direct-call libosmocore reference
-harnesses whose recorded outputs serve as a behavioral specification.
+harnesses whose recorded outputs are the baseline for osmocore-rs.
 
 - **Library:** GSMTAP header parsing and encoding in `src/gsmtap/`.
 - **Workbench:** `gsmtap-workbench`, a single-process web UI that listens for
@@ -184,15 +184,19 @@ sudo ip link delete gsmtap-demo
 
 ## Reference harness
 
-The harness and fixtures follow three rules:
+The harness and fixtures follow four rules:
 
-1. **Recorded outputs define behavior.** The direct-call C harnesses in
+1. **Recorded outputs are the baseline.** The direct-call C harnesses in
    `reference/` call public libosmocore APIs and record return values, buffer
-   contents and callback traces. The fixtures in `tests/vectors/` are the
-   behavioral specification.
-2. **The C source was consulted** to understand those results and decide what
+   contents and callback traces. The fixtures in `tests/vectors/` record what
+   C did, bugs included.
+2. **Correct behavior is the goal.** The 3GPP specifications and libosmocore's
+   documented API contracts are the requirements. Where C has a bug,
+   osmocore-rs documents it and follows the specification or the contract
+   instead of reproducing it.
+3. **The C source was consulted** to understand those results and decide what
    carries over to Rust.
-3. **osmocore-rs is idiomatic Rust** verified against the fixtures. No C code,
+4. **osmocore-rs is idiomatic Rust** verified against the fixtures. No C code,
    comments or data tables were copied.
 
 The top-level `tests/vectors/*.json` files are the GSMTAP packet vectors that
