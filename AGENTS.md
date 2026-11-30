@@ -21,13 +21,17 @@ the projects are sibling checkouts.
 
 Describe the relationship this way in all docs:
 
-1. **Recorded outputs define behavior.** The direct-call C harnesses in
+1. **Recorded outputs are the baseline.** The direct-call C harnesses in
    `reference/` call public libosmocore APIs and record return values, buffer
-   contents and callback traces. The fixtures in `tests/vectors/` are the
-   behavioral specification.
-2. **The C source was consulted** to understand those results and decide what
+   contents and callback traces. The fixtures in `tests/vectors/` record what
+   C did, bugs included.
+2. **Correct behavior is the goal.** The 3GPP specifications and libosmocore's
+   documented API contracts are the requirements. Where C has a bug,
+   osmocore-rs documents it and follows the specification or the contract
+   instead of reproducing it.
+3. **The C source was consulted** to understand those results and decide what
    carries over to Rust.
-3. **osmocore-rs is idiomatic Rust** verified against the fixtures. No C code,
+4. **osmocore-rs is idiomatic Rust** verified against the fixtures. No C code,
    comments or data tables were copied.
 
 Do not describe osmocore-rs as a conversion, translation or port of the code,

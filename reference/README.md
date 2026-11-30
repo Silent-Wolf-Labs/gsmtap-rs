@@ -3,13 +3,17 @@
 Each directory here holds direct-call C harnesses for one libosmocore module.
 A harness calls public libosmocore APIs and records return values, complete
 buffer contents and callback traces. Those recordings, committed under
-`tests/vectors/`, are the behavioral specification:
+`tests/vectors/`, are the baseline for osmocore-rs:
 
-1. **Recorded outputs define behavior.** Expected results come from direct C
-   calls only, never from Rust or from a reimplementation inside a harness.
-2. **The C source was consulted** to understand those results and decide what
+1. **Recorded outputs are the baseline.** Records come from direct C
+   calls only, never from Rust or from a reimplementation inside a harness. The
+   records show what C did, bugs included; they are not corrected.
+2. **Correct behavior is the goal.** The 3GPP specifications and libosmocore's
+   documented API contracts are the requirements. Where C has a bug,
+   osmocore-rs documents it and its tests expect the specified value instead.
+3. **The C source was consulted** to understand those results and decide what
    carries over to Rust.
-3. **osmocore-rs is idiomatic Rust** verified against the fixtures. No C code,
+4. **osmocore-rs is idiomatic Rust** verified against the fixtures. No C code,
    comments or data tables were copied.
 
 gsmtap-rs validates the fixtures' structure, provenance and integrity.
