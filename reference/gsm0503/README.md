@@ -1,6 +1,6 @@
 # GSM 05.03 channel coding reference
 
-Three harnesses call the public `libosmocoding`, `libosmocodec` and `libosmogsm` APIs
+Four harnesses call the public `libosmocoding`, `libosmocodec` and `libosmogsm` APIs
 directly. Each writes NDJSON: a metadata line, followed by one record per descriptor or
 call. Every destination byte starts as `0xa5`, and four guard bytes follow the requested
 length. Soft bits stay within the documented `sbit_t` range of -127 to 127.
@@ -106,14 +106,48 @@ the record order, fields, tables and buffer contract: an encoder writes exactly 
 block's positions with bits or, on error, nothing, a decoder writes only the frame it
 returns, and decode results agree with their bit totals and settings.
 
+## RACH and SCH
+
+`rach_sch_vector.c` records:
+
+- `gsm0503_rach_ext_encode()` for every 8-bit and 11-bit RA with BSICs 0x3f, 0x00 and
+  0x1a, as upstream's `test_rach` and `test_rach_ext` do, and for every BSIC;
+- `gsm0503_rach_decode_ber()` and `gsm0503_rach_ext_decode_ber()` on those bursts with
+  upstream's erasures, on the six 11-bit bursts in `tests/coding/coding_test.c`, and on
+  clean bursts at several amplitudes, bit flips, random erasures, additive noise, each
+  wrong BSIC bit, the other format and input with no signal;
+- `gsm0503_sch_encode()` on upstream's `test_sch` blocks, every bit of the four input
+  bytes and random blocks, and `gsm0503_sch_decode()` with the same kinds of damage.
+
+C takes the low 8 or 11 bits of the RA and the low six bits of the BSIC, so RA 256 and
+BSIC 64 encode like 0, and every encode returns 0. The fixture records those calls as
+`ra_out_of_range` and `bsic_out_of_range`. A RACH decode leaves the RA alone when the
+parity check fails, and always sets the counts; the 11-bit code is punctured, so both
+formats count 36 bits. The SCH decoder writes only bit 0 of the last byte, leaving its
+other seven bits as they were, and the encoder ignores them. With BSIC 0x3f an all-zero
+burst passes the RACH parity check as RA 0.
+
+The harness reads the 11-bit bursts from `coding_test.c`, and fails if their decoded RAs,
+the RACH round trips, or the SCH bursts and decoded blocks differ from
+`tests/coding/coding_test.ok`. Like upstream, the `test_sch` replay clears the last
+byte's high bits before comparing.
+
+`tests/vectors/gsm0503/rach_sch_vectors.ndjson` is read by
+`tests/support/gsm0503_rach_sch_fixture.rs`. It pins an FNV-1a fingerprint and checks
+the record order, fields and buffer contract: bursts are unpacked bits with untouched
+guard bytes, each upstream round trip decodes the RA it encoded, a failed RACH decode
+leaves the RA alone, and an SCH decode writes only its information bits.
+
 ## Provenance
 
-Both runners check the hashes of the sources and headers they use. The xCCH runner also
+Each runner checks the hashes of the sources and headers it uses. The xCCH runner also
 checks `tests/coding/coding_test.c` and `tests/coding/coding_test.ok`. The codes runner
 also checks `tests/conv/conv_gsm0503_test.c`, `tests/conv/conv.c`, `tests/conv/conv.h`
 and `tests/conv/conv_gsm0503_test.ok`. The TCH/FR runner also checks `gsm0503_tables.c`
 and its header, `src/codec/gsm610.c`, `src/codec/gsm660.c`,
-`include/osmocom/codec/codec.h` and both `coding_test` files.
+`include/osmocom/codec/codec.h` and both `coding_test` files. The RACH and SCH runner also
+checks `src/core/bits.c`, `include/osmocom/core/bits.h`, the `crc16gen` source and header
+and both `coding_test` files.
 
 All are verified byte-for-byte against upstream revision
 `950430e829a3dc1d162aa241bc0505745c5a7311`, except the files the build generates, which
@@ -131,11 +165,12 @@ the fixtures don't depend on that, run:
 ./reference/gsm0503/run_xcch_vector.sh --check-backends
 ./reference/gsm0503/run_codes_vector.sh --check-backends
 ./reference/gsm0503/run_tch_fr_vector.sh --check-backends
+./reference/gsm0503/run_rach_sch_vector.sh --check-backends
 ```
 
 Each builds its harness once per backend from the pinned sources, confirms that the
 forced decoder replaces the library's, and compares the complete output with the linked
-library's. All three are identical for every fixture. It needs an x86-64 CPU with AVX2.
+library's. All three backends are identical for every fixture. It needs an x86-64 CPU with AVX2.
 
 ## Checking
 
@@ -143,4 +178,5 @@ library's. All three are identical for every fixture. It needs an x86-64 CPU wit
 ./reference/gsm0503/run_xcch_vector.sh | cmp - tests/vectors/gsm0503/xcch_vectors.ndjson
 ./reference/gsm0503/run_codes_vector.sh | cmp - tests/vectors/gsm0503/codes_vectors.ndjson
 ./reference/gsm0503/run_tch_fr_vector.sh | cmp - tests/vectors/gsm0503/tch_fr_vectors.ndjson
+./reference/gsm0503/run_rach_sch_vector.sh | cmp - tests/vectors/gsm0503/rach_sch_vectors.ndjson
 ```
