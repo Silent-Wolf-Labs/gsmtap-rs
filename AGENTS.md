@@ -28,7 +28,8 @@ Describe the relationship this way in all docs:
 2. **Correct behavior is the goal.** The 3GPP specifications and libosmocore's
    documented API contracts are the requirements. Where C has a bug,
    osmocore-rs documents it and follows the specification or the contract
-   instead of reproducing it.
+   instead of reproducing it. osmocore-rs tracks each bug, with its fixture
+   evidence and upstream status, in its `docs/libosmocore-bugs.md` register.
 3. **The C source was consulted** to understand those results and decide what
    carries over to Rust.
 4. **osmocore-rs is idiomatic Rust** verified against the fixtures. No C code,
