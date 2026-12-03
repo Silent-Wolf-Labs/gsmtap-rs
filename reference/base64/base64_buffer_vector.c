@@ -5,7 +5,7 @@
  * fixture.  The harness records destination bytes and the caller-owned olen
  * value so successful and failing calls are both observable.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <stdint.h>
@@ -122,7 +122,7 @@ int main(int argc, char **argv)
 
 	printf("{\"case\":\"%s\",\"operation\":\"%s\",", vector->name,
 		vector->operation == ENCODE ? "encode" : "decode");
-	printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+	printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
 	printf("\"src_hex\":\""); print_hex(vector->src, vector->src_len);
 	printf("\",\"dst_present\":%s,\"dst_len\":%zu,", vector->dst_is_null ? "false" : "true", vector->dst_len);
 	printf("\"return_code\":%d,\"olen\":%zu,\"dst_after_hex\":\"", rc, olen);

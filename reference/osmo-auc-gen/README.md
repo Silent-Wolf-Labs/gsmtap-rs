@@ -70,9 +70,7 @@ The runner checks the hashes of:
 - `src/core/utils.c` and `src/core/base64.c`.
 
 Each was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. The four `osmo-auc-gen` files were downloaded
-from the GitHub mirror of libosmocore at that revision, and the others were verified for
-the auth, tuak, comp128, hexparse and base64 runners.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
 The TUAK and XOR-3G resync cases take their key, RAND and AUTS from inputs of the tuak and
 auth harnesses that C accepts. The program's output for them comes from these runs.

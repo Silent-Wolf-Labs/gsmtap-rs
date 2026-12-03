@@ -27,13 +27,13 @@ fn tuak_fixture_records_the_c_contract() {
         assert_eq!((pair[0].0, pair[1].0), (false, true));
         assert_ne!(pair[0].1, pair[1].1);
     }
-    // C checks AUTS with all 32 bytes of the key buffer: with a 16-byte K, the AUTS
-    // the harness made from the 16 bytes alone fails and the one from all 32 passes.
+    // C checks AUTS with K's own length (upstream OS#7119 fix): with a 16-byte K, the
+    // AUTS the harness made from the 16 bytes passes and the one from all 32 fails.
     let short_key: Vec<i128> = of("gen_vec_auts")
         .filter(|r| r.int("k_len") == 16 && r.int("opc_is_op") == 0)
         .map(|r| r.int("rc"))
         .collect();
-    assert_eq!(short_key, [-1, 0, -1, 0]);
+    assert_eq!(short_key, [0, -1, 0, -1]);
     // A vector carries its RAND.
     let vector = of("gen_vec").find(|r| r.int("rc") == 0).expect("a vector");
     assert_eq!(vector.array::<16>("out_rand"), vector.array::<16>("rand"));

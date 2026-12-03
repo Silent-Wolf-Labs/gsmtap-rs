@@ -5,7 +5,7 @@
  * record per observation. The first argument is upstream's a5_test.ok, whose A5/0,
  * A5/1 and A5/2 lines are replayed, and the run fails if a result differs.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <errno.h>
@@ -17,7 +17,7 @@
 #include <osmocom/core/utils.h>
 #include <osmocom/gsm/a5.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define BITS 114
 #define GUARD 0x55
 #define UPSTREAM_LINES 6

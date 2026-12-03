@@ -4,10 +4,10 @@ set -eu
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
 # Verified byte-for-byte against upstream revision
-# 950430e829a3dc1d162aa241bc0505745c5a7311; do not infer revision from parent Git.
+# d2886bf3e648284ec798947b87f70022cf64d643; do not infer revision from parent Git.
 source_hash=$(sha256sum "$reference_dir/src/core/bits.c" | cut -d ' ' -f1)
 header_hash=$(sha256sum "$reference_dir/include/osmocom/core/bits.h" | cut -d ' ' -f1)
-if [ "$source_hash" != bb33ceafed9bc49da6c002804108cdcd23914f6f04921b0c95645cd1ddc9fa1d ] ||
+if [ "$source_hash" != e4c2c4de0a7bd0a1d3cbe46a7135f388063c9466cd73e40655812847196389bc ] ||
    [ "$header_hash" != 922f568b46a84f36a2c6208308a71ceb505088b217e7105f254725f029c297f7 ]; then
 	echo 'Local C source does not match the verified libosmocore revision' >&2
 	exit 1

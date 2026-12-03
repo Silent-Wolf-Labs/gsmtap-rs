@@ -30,7 +30,7 @@ static void observe(const char *name, int pack, unsigned int out,
 		: osmo_pbit2ubit_ext(dst,out,input,in,n,mode);
 	printf("%s{\"case\":\"%s\",\"api\":\"%s\",", observations++ ? ",\n" : "",name,
 		pack ? "osmo_ubit2pbit_ext" : "osmo_pbit2ubit_ext");
-	printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",\"c_unsigned_bits\":%zu,",sizeof(unsigned int)*CHAR_BIT);
+	printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",\"c_unsigned_bits\":%zu,",sizeof(unsigned int)*CHAR_BIT);
 	printf("\"out_ofs\":%u,\"in_ofs\":%u,\"num_bits\":%u,\"lsb_mode\":%d,\"src_hex\":\"",out,in,n,mode);
 	hex(input,src_len);
 	printf("\",\"dst_len\":%zu,\"dst_before_hex\":\"",dst_len); hex(before,dst_len);

@@ -150,7 +150,7 @@ checks `src/core/bits.c`, `include/osmocom/core/bits.h`, the `crc16gen` source a
 and both `coding_test` files.
 
 All are verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`, except the files the build generates, which
+`d2886bf3e648284ec798947b87f70022cf64d643`, except the files the build generates, which
 upstream doesn't track: `src/gsm/gsm0503_conv.c`, `include/osmocom/gsm/gsm0503.h` and
 the `crc8gen`, `crc16gen` and `crc64gen` sources and headers. For those, the generators
 `utils/conv_gen.py`, `utils/conv_codes_gsm.py`, `src/core/crcXXgen.c.tpl` and

@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-const LIBOSMOCORE_COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+const LIBOSMOCORE_COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 const CASE_COUNT: usize = 9_016;
 const LENGTHS: &[usize] = &[7, 8, 9, 15, 16, 17, 31, 32, 33];
 const FIXTURE: &str = include_str!("vectors/bits/bit_packing_vectors.json");
@@ -207,7 +207,7 @@ fn validate_record(record: &Map<String, Value>, expected: &Case) -> Vec<u8> {
     let source_used = if expected.packing {
         bits
     } else {
-        packed_size(bits).max(1)
+        packed_size(bits)
     };
     assert!(source.len() >= source_used, "{case} safe C source backing");
     if expected.packing {
@@ -231,7 +231,7 @@ fn validate_record(record: &Map<String, Value>, expected: &Case) -> Vec<u8> {
     let written = if expected.packing {
         packed_size(bits)
     } else {
-        bits.max(1)
+        bits
     };
     assert!(
         dst_len >= written && dst_len > 0,
@@ -259,9 +259,6 @@ fn validate_record(record: &Map<String, Value>, expected: &Case) -> Vec<u8> {
             after[..written].iter().all(|&byte| byte <= 1),
             "{case} unpacked output domain"
         );
-        if bits == 0 {
-            assert_eq!(after[0], source[0] >> 7, "{case} actual zero-bit C write");
-        }
     }
     after[..written].to_vec()
 }
@@ -280,7 +277,7 @@ fn bit_packing_fixture_has_complete_c_observations() {
         let used = if expected.packing {
             expected.bits
         } else {
-            packed_size(expected.bits).max(1)
+            packed_size(expected.bits)
         };
         let key = (
             expected.packing,
@@ -321,13 +318,14 @@ fn validator_rejects_corrupt_observations() {
             "accepted corrupt {field}"
         );
     }
-    // A normalized zero-bit result must never replace the actual C anomaly.
+    // Before upstream 36e92721, unpacking zero bits wrote one byte and returned 1. That
+    // result must not replace the recorded C behavior, which writes nothing.
     let index = cases
         .iter()
         .position(|case| case.name == "unpack_zero_bit_1_backed")
         .unwrap();
     let mut record = records[index].clone();
-    record.insert("return_code".to_owned(), Value::from(0));
-    record.insert("dst_after_hex".to_owned(), Value::from("a5"));
+    record.insert("return_code".to_owned(), Value::from(1));
+    record.insert("dst_after_hex".to_owned(), Value::from("01"));
     assert!(std::panic::catch_unwind(|| validate_record(&record, &cases[index])).is_err());
 }

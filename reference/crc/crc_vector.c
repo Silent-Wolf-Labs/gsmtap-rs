@@ -135,7 +135,7 @@ int main(int argc, char **argv)
     }
     if (argc != 3 || (strcmp(argv[1], "byte") && strcmp(argv[1], "generic")))
         return 1;
-    printf("{\"kind\":\"metadata\",\"stage\":\"%s\",\"revision\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",\"int_bits\":%zu,\"manifest\":\"%s\"}\n", argv[1], sizeof(int)*CHAR_BIT, argv[2]);
+    printf("{\"kind\":\"metadata\",\"stage\":\"%s\",\"revision\":\"d2886bf3e648284ec798947b87f70022cf64d643\",\"int_bits\":%zu,\"manifest\":\"%s\"}\n", argv[1], sizeof(int)*CHAR_BIT, argv[2]);
     if (!strcmp(argv[1], "byte")) byte_vectors(); else generic_vectors();
     return 0;
 }

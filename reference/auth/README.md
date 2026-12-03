@@ -55,7 +55,7 @@ The runner checks the hashes of:
 - `tests/auth/milenage_test.c` and `tests/auth/milenage_test.ok`.
 
 Each was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. `include/osmocom/core/bit64gen.h` is generated
+`d2886bf3e648284ec798947b87f70022cf64d643`. `include/osmocom/core/bit64gen.h` is generated
 by the build, so it isn't pinned.
 
 The harness rebuilds `milenage_test.ok` from its own calls and fails if a line differs.

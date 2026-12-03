@@ -3,18 +3,18 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
-# Verified against upstream 950430e829a3dc1d162aa241bc0505745c5a7311.
+# Verified against upstream d2886bf3e648284ec798947b87f70022cf64d643.
 check_hash() {
     actual=$(sha256sum "$reference_dir/$1" | cut -d ' ' -f1)
     [ "$actual" = "$2" ] || { echo "C reference hash mismatch: $1" >&2; exit 1; }
 }
 check_hash utils/osmo-auc-gen.c e03102806fa3a87c36b6672352f75e8fc81a7ae976a6bff0912aec8fb2d60a93
-check_hash tests/osmo-auc-gen/osmo-auc-gen_test.sh 6442d28c2cf9c7886d4cfb0d11e70d4e879ced5b829e9a533a0bc3a73e25f91e
-check_hash tests/osmo-auc-gen/osmo-auc-gen_test.ok e985d0bc82949514bbbdaeaf4567fc1aa15f822d3ba7256867a5fe9c637caed0
+check_hash tests/osmo-auc-gen/osmo-auc-gen_test.sh 09803d891e31a687e3e80e6f28eb3dd8e069be835f5f68cfa8bb77a8821a77a5
+check_hash tests/osmo-auc-gen/osmo-auc-gen_test.ok 88f85aa5ad4cd51af1567a7b21f2416a609acaf52b55b7661e1e8dffce6bddaa
 check_hash tests/osmo-auc-gen/osmo-auc-gen_test.err f6aa4a4ea437e5bef9124c3bee63b1ecea86523e00b20df641a2bdb3755a5d5c
 check_hash src/gsm/auth_core.c 72ae08633a627641f1f7335c215df6825a53396a4a81dd9156a2c9dcbfc67d52
 check_hash src/gsm/auth_milenage.c 102e3d9ca681f61d58fa5013f38f6ce6df446e70c038c28d14283d8af7dd8512
-check_hash src/gsm/auth_tuak.c ee45208351b5950bdb8285e93635284c5b59c7391ff6b2b1ff5a1b9b74481698
+check_hash src/gsm/auth_tuak.c 10300ad5dab2c24aa7138c22e8f544e5d028fbb01eaff7d7b49f854e9a768b0a
 check_hash src/gsm/auth_xor.c 751a52fd893ed830b51be122e7d88f5bcfcb2fb8228c1c8060fc6c1377b09335
 check_hash src/gsm/auth_xor_2g.c b68f47dec119d34a226a9f32119ccfdfb6f432b99ae92be88bfde72b6d339c6b
 check_hash src/gsm/auth_comp128v1.c 7a5cd3e98708dee58d33065be015f31b911aa08e61cbd4fd61719bc10e0cf502

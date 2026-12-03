@@ -75,7 +75,7 @@ The numeric runner checks the hashes of `src/gsm/gsm_utils.c`,
 `include/osmocom/gsm/gsm_utils.h`, `include/osmocom/gsm/gsm0502.h`,
 `include/osmocom/core/utils.h`, `tests/gsm0408/gsm0408_test.c` and
 `tests/gsm0408/gsm0408_test.ok`, verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
 `gsm0408_test.c` covers much more than these helpers, so the whole test isn't replayed.
 The harness replays the 16 RACH lines from `gsm0408_test.ok` and the test's own

@@ -2,7 +2,7 @@
 set -eu
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
-# These files were verified byte-for-byte at revision 950430e829a3dc1d162aa241bc0505745c5a7311 on 2026-10-09.
+# These files were verified byte-for-byte at revision d2886bf3e648284ec798947b87f70022cf64d643 on 2026-10-09.
 test "$(sha256sum "$reference_dir/src/core/prim.c" | cut -d ' ' -f1)" = 40359a64f0963d34e344482dc5d6f68c9229eb44c93318a04ac517fe41e85d35 || { echo 'Reference mismatch: src/core/prim.c' >&2; exit 1; }
 test "$(sha256sum "$reference_dir/include/osmocom/core/prim.h" | cut -d ' ' -f1)" = 4c1f9789777d22e5d646ab9ae515571eedd1c7b7487a491d897e2be982a3da58 || { echo 'Reference mismatch: include/osmocom/core/prim.h' >&2; exit 1; }
 test "$(sha256sum "$reference_dir/src/core/utils.c" | cut -d ' ' -f1)" = a5d9d5dc5e4ba23a746257d4b751a6d2dc721a245442be8161d37ceb952fdce4 || { echo 'Reference mismatch: src/core/utils.c' >&2; exit 1; }

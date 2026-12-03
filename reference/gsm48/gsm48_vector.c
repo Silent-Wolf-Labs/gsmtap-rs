@@ -8,7 +8,7 @@
  * of upstream's test that cover these identities are replayed with the same calls, and the
  * run fails unless their output matches those parts of that file byte for byte.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #define _GNU_SOURCE
@@ -28,7 +28,7 @@
 #include <osmocom/gsm/protocol/gsm_04_08.h>
 #include <osmocom/gsm/protocol/gsm_23_003.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define GUARD 0x55
 /* Larger than any encoding or name, so the bytes past each one show it wrote no further. */
 #define OUT_SIZE 96

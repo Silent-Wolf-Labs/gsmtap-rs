@@ -1,5 +1,5 @@
 /* Direct C observations, verified against libosmocore revision
- * 950430e829a3dc1d162aa241bc0505745c5a7311. Input construction only;
+ * d2886bf3e648284ec798947b87f70022cf64d643. Input construction only;
  * all return values and final destination bytes come from the C APIs. */
 #include <stdint.h>
 #include <stdio.h>
@@ -33,7 +33,7 @@ static void observe(const char *name, int packing, unsigned int bits,
 	int rc = packing ? osmo_ubit2pbit(dst, input, bits) : osmo_pbit2ubit(dst, input, bits);
 	printf("%s{\"case\":\"%s\",\"api\":\"%s\",", observations++ ? ",\n" : "", name,
 	       packing ? "osmo_ubit2pbit" : "osmo_pbit2ubit");
-	printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",\"num_bits\":%u,\"src_hex\":\"", bits);
+	printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",\"num_bits\":%u,\"src_hex\":\"", bits);
 	hex(src, src_len);
 	printf("\",\"dst_len\":%zu,\"dst_before_hex\":\"", dst_len);
 	hex(before, dst_len);

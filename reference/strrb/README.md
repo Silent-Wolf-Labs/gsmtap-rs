@@ -25,7 +25,7 @@ the file and checks the sections, fields, provenance and value ranges.
 
 The runner checks the hashes of `src/core/strrb.c`, `include/osmocom/core/strrb.h`,
 `tests/strrb/strrb_test.c` and `tests/strrb/strrb_test.ok`, verified byte-for-byte against
-upstream revision `950430e829a3dc1d162aa241bc0505745c5a7311`.
+upstream revision `d2886bf3e648284ec798947b87f70022cf64d643`.
 
 Upstream's test checks its results with assertions and prints one line. The harness makes
 the same calls and checks, records those calls with the source `upstream`, and fails if a

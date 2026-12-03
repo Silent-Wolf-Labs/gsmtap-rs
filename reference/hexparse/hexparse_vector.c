@@ -1,6 +1,6 @@
 /*
  * Reference harness for libosmocore's osmo_hexparse() buffer contract.
- * Source files match upstream revision 950430e829a3dc1d162aa241bc0505745c5a7311.
+ * Source files match upstream revision d2886bf3e648284ec798947b87f70022cf64d643.
  */
 
 #include <stdint.h>
@@ -60,7 +60,7 @@ static void run_case(const struct vector_case *vector, int trailing_comma)
 	rc = osmo_hexparse(vector->src, dst, vector->dst_len);
 
 	printf("{\"case\":\"%s\",", vector->name);
-	printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+	printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
 	printf("\"src_hex\":\"");
 	print_hex((const uint8_t *)vector->src, vector->src_len);
 	printf("\",\"dst_len\":%u,\"dst_before_hex\":\"", vector->dst_len);

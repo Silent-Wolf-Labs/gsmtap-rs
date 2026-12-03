@@ -3,8 +3,8 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value};
 
 const FIXTURE: &str = include_str!("vectors/base64/base64_buffer_vectors.json");
-const FIXTURE_FINGERPRINT: u64 = 0xc0131a2b09b38ab4;
-const LIBOSMOCORE_COMMIT: &str = "950430e829a3dc1d162aa241bc0505745c5a7311";
+const FIXTURE_FINGERPRINT: u64 = 0x786913676031cb8c;
+const LIBOSMOCORE_COMMIT: &str = "d2886bf3e648284ec798947b87f70022cf64d643";
 // The harness fills every destination byte and the caller's output length with
 // these values before each call.
 const DST_FILL: u8 = 0xa5;

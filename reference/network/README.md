@@ -28,7 +28,7 @@ IPv6, connect timeouts and cleanup are tested only in osmocore-rs.
 
 `provenance.json` pins the socket source, header and test files, verified
 byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. `generator_provenance.json` pins
+`d2886bf3e648284ec798947b87f70022cf64d643`. `generator_provenance.json` pins
 this harness, the runner and `provenance.json`. Both are copied to
 `tests/vectors/net/`. The runner rebuilds `src/core` and links against it.
 

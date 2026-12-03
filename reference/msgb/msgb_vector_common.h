@@ -43,7 +43,7 @@ static void start_record(const struct msgb *m, const char *api, int64_t arg, uns
     printf("%s{\"case\":%u,\"api\":\"%s\",\"arg\":%lld,\"scenario\":%u,\"step\":%u,\"capacity\":%u",
            case_id ? ",\n" : "",case_id,api,(long long)arg,scenario,step,m->data_len);
     case_id++;
-    printf(",\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\"");
+    printf(",\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\"");
     printf(",\"source_sha256\":\"eaf5f2fe4f3cfa3cf44de33d5c47804990e120e5ab8f8d17e797bd08af437ee1\"");
     printf(",\"header_sha256\":\"26ab5bf78406a29d60d8079ae5516b553234b433aec100c958cdc50bb80f5f4a\"");
     printf(",\"test_sha256\":\"5eac93541a8d80107b5512100bbc9743fbc263c4145da73a36deb91d23cb4bf4\"");

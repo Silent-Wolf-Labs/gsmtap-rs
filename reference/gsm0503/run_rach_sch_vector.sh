@@ -5,7 +5,7 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
-# Upstream 950430e829a3dc1d162aa241bc0505745c5a7311 doesn't track gsm0503_conv.c or
+# Upstream d2886bf3e648284ec798947b87f70022cf64d643 doesn't track gsm0503_conv.c or
 # the crc8gen and crc16gen sources and headers, which the build generates. Their
 # generators are verified against it.
 check_hash() {
@@ -31,7 +31,7 @@ check_hash tests/coding/coding_test.ok 41ec1663f121fb5ad98a6210222a484e4c890be14
 check_hash src/gsm/gsm0503_conv.c 03b21bce7e625a54960846dbf1ad48f389ad49b4c2673c614706b7cd372d028c
 check_hash src/core/crc16gen.c 43bae71b01fb77bc6fe85b022278bb119d45f7abe7246aec54319788ab9e7137
 check_hash include/osmocom/core/crc16gen.h 10c853bcab13db78b0ac70de66ebd20cd43abac51b88864dc51c036b7062d904
-check_hash src/core/bits.c bb33ceafed9bc49da6c002804108cdcd23914f6f04921b0c95645cd1ddc9fa1d
+check_hash src/core/bits.c e4c2c4de0a7bd0a1d3cbe46a7135f388063c9466cd73e40655812847196389bc
 check_hash include/osmocom/core/bits.h 922f568b46a84f36a2c6208308a71ceb505088b217e7105f254725f029c297f7
 check_hash src/core/crc8gen.c 22e2a2967d8b2f7f0a3192429f7374d4ff85347d8f076879df90b3f249f3d7b3
 check_hash include/osmocom/core/crc8gen.h 224db44da888a8c5b2a7de0f3291836f9352968f27960672d129d403e5fb0eb9

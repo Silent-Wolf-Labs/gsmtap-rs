@@ -25,12 +25,14 @@ past either.
 - **Digits:** the nibbles 0 to 9 are digits, A to E are `*`, `#`, `a`, `b` and `c`, and F
   is the filler. The encoder takes only those characters, in lowercase.
 - **Encoding:** `gsm48_encode_bcd_number()` writes the length byte first, then the digits
-  after `h_len` header bytes, which it leaves alone. It returns the bytes written. A length
-  byte past `max_len` returns `-EIO` with only that byte written, and an invalid character
-  returns `-EINVAL` after the digits before it, a low nibble alone included.
-- **Length limit:** `max_len` bounds the length byte, not the buffer, so a call that
-  succeeds writes up to `max_len + 1` bytes. The length byte is 8 bits and wraps: 511
-  digits give 0 and write 257 bytes, and 600 give `0x2c` and write 301.
+  after `h_len` header bytes, which it leaves alone. It returns the bytes written. An
+  invalid character returns `-EINVAL` after the length byte and the digits before it, a
+  low nibble alone included.
+- **Length limit:** `max_len` is the size of the buffer, length byte included. A number
+  that doesn't fit returns `-EIO` and writes nothing. Before upstream 9e62fa16 (OS#7126),
+  `max_len` bounded only the length byte, which was written on `-EIO` too, so a call that
+  succeeded wrote up to `max_len + 1` bytes, and the 8-bit length byte wrapped: 511 digits
+  gave 0 and wrote 257 bytes.
 - **Decoding:** `gsm48_decode_bcd_number2()` turns the filler into a NUL wherever it is, so
   a filler before the last nibble ends the text early, though the digits after it are
   still written. A header past the IE gives an empty number. It returns `-EIO` for no
@@ -56,7 +58,7 @@ The runner checks the hashes of `src/gsm/gsm48_ie.c`, `include/osmocom/gsm/gsm48
 `src/core/utils.c` (for `osmo_hexparse()` and `osmo_hexdump_nospc()`),
 `include/osmocom/core/utils.h`, `tests/gsm0408/gsm0408_test.c` and
 `tests/gsm0408/gsm0408_test.ok`. Each was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. The runner builds with
+`d2886bf3e648284ec798947b87f70022cf64d643`. The runner builds with
 `-Wno-deprecated-declarations`, since `gsm48_decode_bcd_number()` is declared deprecated.
 
 The harness replays upstream's `test_bcd_number_encode_decode` with the same calls, and

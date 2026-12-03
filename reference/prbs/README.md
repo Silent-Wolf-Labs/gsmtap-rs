@@ -23,7 +23,7 @@ the buffer contract: output is unpacked bits, the guard bytes stay untouched and
 The runner checks the hashes of `src/core/prbs.c`,
 `include/osmocom/core/prbs.h`, `tests/prbs/prbs_test.c` and
 `tests/prbs/prbs_test.ok`, verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. The two-period records contain the
+`d2886bf3e648284ec798947b87f70022cf64d643`. The two-period records contain the
 same bit sequences as `prbs_test.ok`.
 
 ## Checking

@@ -69,10 +69,12 @@ intentionally untracked and has no `.git`. Runners fail if it is missing or a
 pinned file differs; they never fall back to another checkout or a system
 installation. Do not modify it.
 
-Never take a revision from a parent repository. Where a module names upstream
-revision `950430e829a3dc1d162aa241bc0505745c5a7311`, its pinned files were
-downloaded individually from that revision and compared byte-for-byte with the
-local checkout. Elsewhere the revision is recorded as `unknown`.
+Never take a revision from a parent repository. The checkout was exported with
+`git archive` from upstream revision `d2886bf3e648284ec798947b87f70022cf64d643`
+(master on 2026-12-02), with `.tarball-version` written so the build doesn't
+take its version from a parent repository. Where a module names that revision,
+its pinned files were compared byte-for-byte with that revision. Elsewhere the
+revision is recorded as `unknown`.
 
 For other tools that need an installed library, source
 `scripts/libosmocore-env.sh` in Bash. It selects this checkout's `_install/`

@@ -44,7 +44,7 @@ fingerprint of the file and checks its names and values.
 ## Provenance
 
 The fixtures record `libosmocore_commit`
-`950430e829a3dc1d162aa241bc0505745c5a7311`. This runner pins no source hashes.
+`d2886bf3e648284ec798947b87f70022cf64d643`. This runner pins no source hashes.
 It rebuilds the checkout's `src/core` and links against it.
 
 The committed files use indented JSON. Regeneration writes the same layout, so

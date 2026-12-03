@@ -3,7 +3,7 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
-# Verified against upstream 950430e829a3dc1d162aa241bc0505745c5a7311.
+# Verified against upstream d2886bf3e648284ec798947b87f70022cf64d643.
 check_hash() {
     actual=$(sha256sum "$reference_dir/$1" | cut -d ' ' -f1)
     [ "$actual" = "$2" ] || { echo "C reference hash mismatch: $1" >&2; exit 1; }

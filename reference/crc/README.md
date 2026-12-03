@@ -48,7 +48,7 @@ The runner checks the hashes of 16 files: `crc16.c` and `crc16.h`, the
 `crcXXgen.c.tpl` and `crcXXgen.h.tpl` templates, `crcgen.h`, `bits.h`, both
 `Makefile.am` generation rules and the eight generated `crc{8,16,32,64}gen`
 sources and headers. The nongenerated files were verified byte-for-byte against
-upstream revision `950430e829a3dc1d162aa241bc0505745c5a7311`; the generated
+upstream revision `d2886bf3e648284ec798947b87f70022cf64d643`; the generated
 files match the templates' `XX` substitutions. The recorded ABI is 8-bit bytes
 and 32-bit `int`.
 

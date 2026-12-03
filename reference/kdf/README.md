@@ -38,7 +38,7 @@ file and checks:
 
 The runner checks the hashes of `src/gsm/kdf.c` and `include/osmocom/crypt/kdf.h`. Each
 was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
 ## Checking
 

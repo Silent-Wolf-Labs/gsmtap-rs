@@ -14,7 +14,7 @@ observations. The cases use only in-bounds C arrays.
 
 The runner checks the hashes of `src/core/utils.c`, `include/osmocom/core/utils.h`
 and `tests/utils/utils_test.c`, verified against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. It then rebuilds `src/core` and
+`d2886bf3e648284ec798947b87f70022cf64d643`. It then rebuilds `src/core` and
 links against it.
 
 ## Checking

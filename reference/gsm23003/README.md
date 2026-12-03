@@ -57,11 +57,11 @@ The runner checks the hashes of `src/gsm/gsm23003.c`, `include/osmocom/gsm/gsm23
 `include/osmocom/gsm/protocol/gsm_23_003.h`, `src/core/utils.c` (for `osmo_luhn()` and
 `osmo_str_to_int()`), `include/osmocom/core/utils.h`, `tests/gsm23003/gsm23003_test.c` and
 `tests/gsm23003/gsm23003_test.ok`. Each was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
-`libosmogsm.so` doesn't export `osmo_sai_name()` or its variants, although `gsm23003.h`
-declares them. The runner links the internal `libgsmint.a` archive that the shared library
-is built from, as upstream's tests do.
+Before upstream c40749ee, `libosmogsm.so` didn't export `osmo_sai_name()` or its variants,
+although `gsm23003.h` declared them. The runner links the internal `libgsmint.a` archive
+that the shared library is built from, as upstream's tests do.
 
 The harness replays upstream's test with the same calls, records them with the source
 `upstream`, and fails unless the output it prints matches `gsm23003_test.ok` byte for byte.

@@ -4,14 +4,14 @@
  * Calls osmo_ubit2sbit() on every byte value and osmo_sbit2ubit() on every soft bit, each
  * as one buffer, and writes NDJSON: a metadata line, then one record per input.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <stdio.h>
 
 #include <osmocom/core/bits.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 
 int main(void)
 {

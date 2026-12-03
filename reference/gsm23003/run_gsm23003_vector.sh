@@ -3,7 +3,7 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
-# Verified against upstream 950430e829a3dc1d162aa241bc0505745c5a7311.
+# Verified against upstream d2886bf3e648284ec798947b87f70022cf64d643.
 check_hash() {
     actual=$(sha256sum "$reference_dir/$1" | cut -d ' ' -f1)
     [ "$actual" = "$2" ] || { echo "C reference hash mismatch: $1" >&2; exit 1; }
@@ -21,7 +21,7 @@ make -C "$reference_dir/src/gsm" >/dev/null
 core="$reference_dir/src/core/.libs/libosmocore.so"
 isdn="$reference_dir/src/isdn/.libs/libosmoisdn.so"
 # The internal archive the shared libosmogsm is built from, as upstream's tests link.
-# libosmogsm.so doesn't export osmo_sai_name and its variants.
+# Before upstream c40749ee, libosmogsm.so didn't export osmo_sai_name and its variants.
 gsmint="$reference_dir/src/gsm/.libs/libgsmint.a"
 # shellcheck disable=SC2015  # The block is meant to run if any test fails.
 [ -f "$core" ] && [ -f "$isdn" ] && [ -f "$gsmint" ] || { echo 'Canonical C library is unavailable' >&2; exit 1; }

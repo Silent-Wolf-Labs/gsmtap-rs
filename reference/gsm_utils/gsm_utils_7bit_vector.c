@@ -7,7 +7,7 @@
  * upstream's sms_test.c makes on these functions are replayed, with its data below,
  * and the run fails if a result or an output line differs.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <inttypes.h>
@@ -19,7 +19,7 @@
 #include <osmocom/core/utils.h>
 #include <osmocom/gsm/gsm_utils.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define GUARD 0xa5
 #define BUFFER_SIZE 4096
 #define WRAP_INPUT_SIZE 512
@@ -221,7 +221,10 @@ static int pack_record(const char *source, const uint8_t *data, size_t len, uint
 	int octets;
 
 	memset(result, GUARD, result_size);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 	octets = gsm_septet_pack(result, data, len, padding);
+#pragma GCC diagnostic pop
 	check_guard(result, (size_t)octets, result_size, "gsm_septet_pack wrote too much");
 	printf("{\"kind\":\"pack\",\"source\":\"%s\",", source);
 	print_hex("septets", data, len);
@@ -462,7 +465,10 @@ static void upstream_decode_checks(void)
 /* Packs septets with no padding, for inputs named by septet value. */
 static size_t packed(uint8_t *out, const uint8_t *septets, size_t len)
 {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 	return (size_t)gsm_septet_pack(out, septets, len, 0);
+#pragma GCC diagnostic pop
 }
 
 static void decodes(void)

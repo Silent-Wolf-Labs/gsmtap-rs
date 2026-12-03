@@ -9,7 +9,7 @@
  * Case names are stable fixture-contract identifiers. Rename or materially
  * change one only through an explicit fixture-contract review.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <limits.h>
@@ -193,7 +193,7 @@ static void print_vector(const struct vector_case *vector, const struct msgb *me
 	puts("{");
 	printf("  \"case\":\"%s\",\n", vector->name);
 	printf("  \"api\":\"%s\",\n", api_name(vector->api));
-	puts("  \"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+	puts("  \"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
 	puts("  \"input\":{");
 	if (vector->api == CONSTRUCTOR_MAKEMSG_EX)
 		printf("    \"type\":%u,\n", vector->type);

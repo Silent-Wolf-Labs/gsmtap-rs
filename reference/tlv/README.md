@@ -45,7 +45,7 @@ offset staying inside its element.
 
 The runner checks the hashes of the parser, message buffer and logging sources and
 headers, and of `tests/tlv/tlv_test.c` and `tests/tlv/tlv_test.ok`. All are verified
-byte-for-byte against upstream revision `950430e829a3dc1d162aa241bc0505745c5a7311`.
+byte-for-byte against upstream revision `d2886bf3e648284ec798947b87f70022cf64d643`.
 
 The runner also builds upstream's `tlv_test.c` and fails if its output differs from
 `tlv_test.ok`.

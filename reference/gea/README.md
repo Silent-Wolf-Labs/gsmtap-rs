@@ -43,7 +43,7 @@ The runner checks the hashes of:
 - `tests/gea/gea_test.c` and `tests/gea/gea_test.ok`.
 
 Each was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
 The harness reads every vector from `gea_test.c`, rebuilds `gea_test.ok` from its own
 calls, and fails if a line differs. Upstream's vectors are those of 3GPP TS 55.217, 55.218

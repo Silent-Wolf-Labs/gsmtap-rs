@@ -5,7 +5,7 @@
  * record per observation. The first argument is upstream's gsm0502_test.ok; its
  * frame numbers are replayed and the run fails if a result differs from the file.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <inttypes.h>
@@ -20,7 +20,7 @@
 #include <osmocom/gsm/gsm_utils.h>
 #include <osmocom/gsm/rsl.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define HYPERFRAME ((uint32_t)GSM_TDMA_HYPERFRAME)
 
 static const char *const channel_names[FN_REMAP_MAX] = {

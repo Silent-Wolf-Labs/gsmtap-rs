@@ -3,12 +3,12 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
-# Verified against upstream 950430e829a3dc1d162aa241bc0505745c5a7311.
+# Verified against upstream d2886bf3e648284ec798947b87f70022cf64d643.
 check_hash() {
     actual=$(sha256sum "$reference_dir/$1" | cut -d ' ' -f1)
     [ "$actual" = "$2" ] || { echo "C reference hash mismatch: $1" >&2; exit 1; }
 }
-check_hash src/gsm/auth_tuak.c ee45208351b5950bdb8285e93635284c5b59c7391ff6b2b1ff5a1b9b74481698
+check_hash src/gsm/auth_tuak.c 10300ad5dab2c24aa7138c22e8f544e5d028fbb01eaff7d7b49f854e9a768b0a
 check_hash src/gsm/tuak/tuak.c e2d104916f2391f220df810d0e5d0bc145bed3398e2c9414f6a7380d2478110e
 check_hash src/gsm/tuak/tuak.h 536be114cb39bf166fe4f9349888f13bd3c324cb4c39d6e1ae9cae95d1e32ac1
 check_hash src/gsm/tuak/KeccakP-1600-3gpp.c 723ea4279c476ad0eb6ebf8d27e452c236f497249b41e4e0c69ea24af917eb95

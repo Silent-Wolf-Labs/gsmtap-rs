@@ -2,7 +2,7 @@
 set -eu
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
-# Verified byte-for-byte against upstream 950430e829a3dc1d162aa241bc0505745c5a7311 on 2026-10-08.
+# Verified byte-for-byte against upstream d2886bf3e648284ec798947b87f70022cf64d643 on 2026-10-08.
 test "$(sha256sum "$reference_dir/src/core/msgb.c" | cut -d ' ' -f1)" = eaf5f2fe4f3cfa3cf44de33d5c47804990e120e5ab8f8d17e797bd08af437ee1 || { echo 'Reference mismatch: src/core/msgb.c' >&2; exit 1; }
 test "$(sha256sum "$reference_dir/include/osmocom/core/msgb.h" | cut -d ' ' -f1)" = 26ab5bf78406a29d60d8079ae5516b553234b433aec100c958cdc50bb80f5f4a || { echo 'Reference mismatch: include/osmocom/core/msgb.h' >&2; exit 1; }
 test "$(sha256sum "$reference_dir/tests/msgb/msgb_test.c" | cut -d ' ' -f1)" = 5eac93541a8d80107b5512100bbc9743fbc263c4145da73a36deb91d23cb4bf4 || { echo 'Reference mismatch: tests/msgb/msgb_test.c' >&2; exit 1; }
@@ -32,7 +32,7 @@ fi
 if [ "$harness" = msgb_adapters_vector.c ]; then
     # Additional dependencies verified byte-for-byte against the pinned revision on 2026-10-09.
     test "$(sha256sum "$reference_dir/src/core/utils.c" | cut -d ' ' -f1)" = a5d9d5dc5e4ba23a746257d4b751a6d2dc721a245442be8161d37ceb952fdce4
-    test "$(sha256sum "$reference_dir/include/osmocom/core/linuxlist.h" | cut -d ' ' -f1)" = 9015f71c9e30755d48f8f8597c8a5362cb98f5acccf5149b9cf6a5a6b508e39f
+    test "$(sha256sum "$reference_dir/include/osmocom/core/linuxlist.h" | cut -d ' ' -f1)" = a57fb15ed2a9f026b4841aceaae7bcbfad282367f8530035bd0ea11fbcaf6016
     test "$(sha256sum "$reference_dir/include/osmocom/core/utils.h" | cut -d ' ' -f1)" = 3a66898c8a085693541404cf47a5d18588432fceae668609edcc0ae24219c70d
 fi
 make -C "$reference_dir/src/core" >/dev/null

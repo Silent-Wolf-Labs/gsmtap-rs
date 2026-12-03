@@ -13,7 +13,7 @@
  *
  * Arguments: the osmo-auc-gen binary, osmo-auc-gen_test.ok and osmo-auc-gen_test.err.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <errno.h>
@@ -26,7 +26,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define PROGRAM "osmo-auc-gen"
 #define MAX_ARGS 24
 
@@ -83,6 +83,8 @@ static const struct run_case cases[] = {
 	{ "upstream", "auts-ind-32", { "-3", "-a", "milenage", "-r", RAND, "-k", K, "-o", OPC, "-A", AUTS, "--ind", "32" } },
 	{ "upstream", "auts-ind-42", { "-3", "-a", "milenage", "-r", RAND, "-k", K, "-o", OPC, "-A", AUTS, "--ind", "42" } },
 	{ "upstream", "auts-ind-len-0-ind-1", { "-3", "-a", "milenage", "-r", RAND, "-k", K, "-o", OPC, "-A", AUTS, "--ind-len", "0", "--ind", "1" } },
+	{ "upstream", "tuak-auts-k128", { "-3", "-a", "tuak", "-r", "42424242424242424242424242424242", "-k", "abababababababababababababababab", "-O", "5555555555555555555555555555555555555555555555555555555555555555", "-A", "e7af6b3d0e2f4f669592ff7d647d" } },
+	{ "upstream", "tuak-auts-k256", { "-3", "-a", "tuak", "-r", "0123456789abcdef0123456789abcdef", "-k", "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0", "-O", "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f", "-A", "f84eb338849bac1fbaf692a06dfb" } },
 
 	/* GSM algorithms. */
 	{ "harness", "gsm-comp128v1", { GSM("comp128v1") } },
