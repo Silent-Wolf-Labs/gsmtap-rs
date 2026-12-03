@@ -52,6 +52,25 @@ fn gsm0503_tch_fr_fixture_rejects_corruption() {
     tch_fr_fixture::check_corruptions(TCH_FR_FIXTURE);
 }
 
+#[path = "support/gsm0503_tch_hr_fixture.rs"]
+mod tch_hr_fixture;
+
+const TCH_HR_FIXTURE: &str = include_str!("vectors/gsm0503/tch_hr_vectors.ndjson");
+
+#[test]
+fn gsm0503_tch_hr_fixture_has_the_recorded_c_observations() {
+    let total: usize = tch_hr_fixture::SECTIONS
+        .iter()
+        .map(|(_, count)| count)
+        .sum();
+    assert_eq!(tch_hr_fixture::validate(TCH_HR_FIXTURE).len(), total);
+}
+
+#[test]
+fn gsm0503_tch_hr_fixture_rejects_corruption() {
+    tch_hr_fixture::check_corruptions(TCH_HR_FIXTURE);
+}
+
 #[path = "support/gsm0503_rach_sch_fixture.rs"]
 mod rach_sch_fixture;
 
