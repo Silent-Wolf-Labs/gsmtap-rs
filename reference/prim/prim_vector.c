@@ -37,7 +37,7 @@ int main(int argc, char **argv)
         || sizeof(unsigned long) != 8 || sizeof(void *) != 8
         || (enum osmo_prim_operation)-1 <= 0)
         return 1;
-    printf("{\"kind\":\"metadata\",\"revision\":\"950430e829a3dc1d162aa241bc0505745c5a7311\"");
+    printf("{\"kind\":\"metadata\",\"revision\":\"d2886bf3e648284ec798947b87f70022cf64d643\"");
     const char *keys[] = {"prim_source", "prim_header", "utils_source", "utils_header", "msgb_source", "msgb_header"};
     for (unsigned i = 0; i < 6; ++i)
         printf(",\"%s\":\"%s\"", keys[i], argv[i + 1]);

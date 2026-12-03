@@ -9,11 +9,12 @@
  * replayed with the same calls, and the run fails unless its output matches the file byte
  * for byte.
  *
- * osmo_nri_v_limit_by_ranges() divides by the number of NRI values its list has within the
- * bit length, which can be 0. Every limit call runs in a child process, and a record holds
- * the signal that ended it, or its results.
+ * Before upstream d2886bf3, osmo_nri_v_limit_by_ranges() divided by the number of NRI
+ * values its list has within the bit length, which can be 0; it now returns -1 for that.
+ * Every limit call still runs in a child process, and a record holds the signal that ended
+ * it, or its results.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #define _GNU_SOURCE
@@ -33,7 +34,7 @@
 #include <osmocom/core/utils.h>
 #include <osmocom/gsm/gsm23236.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define GUARD 0x55
 /* What out-parameters hold beforehand, to show whether a call wrote them. */
 #define SENTINEL16 ((int16_t)0x5555)
@@ -808,6 +809,34 @@ static void test_nri_limit_by_ranges(FILE *out)
 	}
 }
 
+static void test_nri_limit_by_ranges_no_fit(FILE *out)
+{
+	struct osmo_nri_ranges *nri_ranges = osmo_nri_ranges_alloc(ctx);
+
+	fprintf(out, "\n%s()\n", "test_nri_limit_by_ranges_no_fit");
+
+#define LIMIT_NO_FIT(BITLEN) do { \
+		int16_t nri_v = 42; \
+		int rc = rec_limit(&nri_v, nri_ranges, BITLEN); \
+		fprintf(out, "osmo_nri_v_limit_by_ranges(42, bitlen %u) -> nri_v=%d rc=%d", BITLEN, nri_v, rc); \
+		if (rc < 0 && nri_v == 42) { \
+			fprintf(out, " ok\n"); \
+		} else { \
+			fprintf(out, " ERROR: expected nri_v=42 rc<0\n"); \
+			ok = false; \
+		} \
+	} while (0)
+
+	fprintf(out, "empty list:\n");
+	LIMIT_NO_FIT(8);
+
+	ADD(300, 400);
+	fprintf(out, "all ranges above the bitlen:\n");
+	LIMIT_NO_FIT(8);
+#undef LIMIT_NO_FIT
+	talloc_free(nri_ranges);
+}
+
 static void replay(FILE *out)
 {
 	test_nri_v_get_set(out);
@@ -815,6 +844,7 @@ static void replay(FILE *out)
 	test_nri_range_validate(out);
 	test_nri_list(out);
 	test_nri_limit_by_ranges(out);
+	test_nri_limit_by_ranges_no_fit(out);
 	CHECK(ok);
 	fprintf(out, "\npass\n");
 }

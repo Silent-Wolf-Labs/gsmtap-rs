@@ -5,7 +5,7 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 reference_dir=$(CDPATH= cd -- "$script_dir/../../../libosmocore-rs/libosmocore" && pwd)
-# Upstream 950430e829a3dc1d162aa241bc0505745c5a7311 doesn't track gsm0503_conv.c or
+# Upstream d2886bf3e648284ec798947b87f70022cf64d643 doesn't track gsm0503_conv.c or
 # the crc8gen and crc64gen sources and headers, which the build generates. Their
 # generators are verified against it.
 check_hash() {

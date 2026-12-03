@@ -30,9 +30,10 @@ and SQN_MS after the call.
 
 The harness builds valid AUTS inputs with `tuak_f5star()` and `tuak_f1star()`, as 3GPP
 TS 33.102 section 6.3.3 describes; every recorded result comes from the call under test.
-C checks AUTS with all 32 bytes of `aud->u.umts.k`, whatever `k_len` says, so for a 16-byte
-K it rejects an AUTS made from that K and accepts one made from the whole buffer as a
-32-byte key. The fixture records both.
+For a 16-byte K the harness makes each AUTS twice, from that K and from the whole
+32-byte key buffer. C checks AUTS with K as `k_len` gives it, so it accepts the first and
+rejects the second. The fixture records both. Before upstream 99541457 (OS#7119), C used
+all 32 bytes of `aud->u.umts.k` and did the opposite.
 
 ## Fixtures
 
@@ -54,7 +55,7 @@ The runner checks the hashes of:
 - `tests/auth/tuak_test.c` and `tests/auth/tuak_test.ok`.
 
 Each was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. `include/osmocom/core/bit64gen.h` is generated
+`d2886bf3e648284ec798947b87f70022cf64d643`. `include/osmocom/core/bit64gen.h` is generated
 by the build, so it isn't pinned.
 
 The harness reads all six test sets from `tuak_test.c`, rebuilds `tuak_test.ok` from its

@@ -1,5 +1,5 @@
 /* Direct C observations for the libosmocore BCD conversion family.
- * Reference revision: 950430e829a3dc1d162aa241bc0505745c5a7311.
+ * Reference revision: d2886bf3e648284ec798947b87f70022cf64d643.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -93,7 +93,7 @@ static void run_case(const struct vector_case *vector, bool trailing_comma)
 			vector->start, vector->end, vector->allow_hex);
 
 	printf("{\"case\":\"%s\",\"api\":\"%s\",", vector->name, api);
-	printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+	printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
 	printf("\"src_hex\":\""); print_hex(vector->src, vector->src_len);
 	printf("\",\"start_nibble\":%d,\"end_nibble\":%d,\"allow_hex\":%s,",
 		vector->start, vector->end, vector->allow_hex ? "true" : "false");
@@ -114,18 +114,18 @@ static void run_digits(bool trailing_comma)
 		snprintf(name, sizeof(name), "bcd2char_%x", i);
 		result = osmo_bcd2char(bcd);
 		printf("{\"case\":\"%s\",\"api\":\"osmo_bcd2char\",", name);
-		printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+		printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
 		printf("\"src_hex\":\"%02x\",\"return_code\":%d}%s\n", bcd, result, ",");
 		snprintf(name, sizeof(name), "char2bcd_%x", i);
 		result = osmo_char2bcd(character);
 		printf("{\"case\":\"%s\",\"api\":\"osmo_char2bcd\",", name);
-		printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+		printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
 		printf("\"src_hex\":\"%02x\",\"return_code\":%d}%s\n", character, result, ",");
 	}
 	for (unsigned int i = 10; i < 16; i++) {
 		uint8_t character = 'a' + i - 10;
 		printf("{\"case\":\"char2bcd_lower_%x\",\"api\":\"osmo_char2bcd\",", i);
-		printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+		printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
 		printf("\"src_hex\":\"%02x\",\"return_code\":%u},\n", character,
 			osmo_char2bcd(character));
 	}
@@ -133,7 +133,7 @@ static void run_digits(bool trailing_comma)
 	const char *names[] = { "char2bcd_invalid", "char2bcd_nul", "char2bcd_high_bit" };
 	for (size_t i = 0; i < sizeof(invalid); i++) {
 		printf("{\"case\":\"%s\",\"api\":\"osmo_char2bcd\",", names[i]);
-		printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+		printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
 		printf("\"src_hex\":\"%02x\",\"return_code\":%u}%s\n", invalid[i],
 			osmo_char2bcd(invalid[i]), i + 1 < sizeof(invalid) || trailing_comma ? "," : "");
 	}

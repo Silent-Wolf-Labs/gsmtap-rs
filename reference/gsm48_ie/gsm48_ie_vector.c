@@ -8,7 +8,7 @@
  * test_bcd_number_encode_decode() is replayed with the same calls, and the run fails unless
  * its output matches that part of the file byte for byte.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #define _GNU_SOURCE
@@ -22,7 +22,7 @@
 #include <osmocom/core/utils.h>
 #include <osmocom/gsm/gsm48_ie.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define GUARD 0x55
 /* Larger than anything a call here may write: 1 + 255 header and digit bytes, or the
  * 301 bytes C writes when the length byte wraps, or 510 digits and a NUL. */
@@ -333,6 +333,20 @@ static const struct bcd_number_test {
 		.enc_buf_lim = 9,
 	},
 	{
+		.test_name = "16-digit number, fills the buffer (OS#7126)",
+		.enc_ascii = "1234567890123456",
+		.enc_hex   = "082143658709214365",
+		.enc_rc    = 9,
+		.enc_buf_lim = 9,
+	},
+	{
+		.test_name = "17-digit number, one octet over the buffer (OS#7126)",
+		.enc_ascii = "12345678901234567",
+		.enc_hex   = "",
+		.enc_rc    = -EIO,
+		.enc_buf_lim = 9,
+	},
+	{
 		.test_name = "LV incorrect length",
 		.dec_hex   = "05214365",
 		.dec_ascii = "(none)",
@@ -436,7 +450,7 @@ static void upstream_replay(const char *ok_path)
 
 	expected_out = open_memstream(&expected, &expected_size);
 	CHECK(expected_out);
-	ok_part(expected_out, ok, "BSD number encoding / decoding test", "Constructed RA:");
+	ok_part(expected_out, ok, "BSD number encoding / decoding test", "BCD number encoding limits test");
 	fclose(expected_out);
 	if (replayed_size != expected_size || memcmp(replayed, expected, expected_size)) {
 		fwrite(replayed, 1, replayed_size, stderr);

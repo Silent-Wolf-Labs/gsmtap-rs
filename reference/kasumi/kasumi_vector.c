@@ -11,7 +11,7 @@
  * kasumi_test.ok and the A5/3 and A5/4 lines of a5_test.ok from its own calls, and
  * fails if a line differs.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <ctype.h>
@@ -29,7 +29,7 @@
 void _a5_3(const uint8_t *key, uint32_t fn, ubit_t *dl, ubit_t *ul, bool fn_correct);
 void _a5_4(const uint8_t *key, uint32_t fn, ubit_t *dl, ubit_t *ul, bool fn_correct);
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define GUARD 0x55
 #define GUARD_BYTES 4
 #define STREAM_BITS 114

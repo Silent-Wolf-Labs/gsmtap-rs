@@ -51,7 +51,7 @@ static void observe(const char *api, unsigned len, unsigned pattern, unsigned cu
     else __builtin_trap();
     if (case_index) puts(",");
     printf("{\"case\":%u,\"api\":\"%s\",", case_index++, api);
-    printf("\"libosmocore_commit\":\"950430e829a3dc1d162aa241bc0505745c5a7311\",");
+    printf("\"libosmocore_commit\":\"d2886bf3e648284ec798947b87f70022cf64d643\",");
     printf("\"source_sha256\":\"789ef706bc0c71f497400f831e920c9efad324dfaea99b13292fca717b4f480e\",");
     printf("\"header_sha256\":\"db895f6eb8bfada1d6764248d122128b0a0bb530ec5f4a198953f56f223215b6\",");
     printf("\"test_sha256\":\"5b4a1a3f8c5bafd4113f7b4634f3c80061c274356e05c328d270fb40dfb007f5\",");

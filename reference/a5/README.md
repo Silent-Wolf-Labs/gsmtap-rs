@@ -30,7 +30,7 @@ the file and checks the sections, fields, provenance, key lengths and value rang
 
 The runner checks the hashes of `src/gsm/a5.c`, `src/gsm/kasumi.c`, `src/gsm/auth_core.c`,
 `include/osmocom/gsm/a5.h`, `tests/a5/a5_test.c` and `tests/a5/a5_test.ok`, verified
-byte-for-byte against upstream revision `950430e829a3dc1d162aa241bc0505745c5a7311`.
+byte-for-byte against upstream revision `d2886bf3e648284ec798947b87f70022cf64d643`.
 
 The harness replays the 6 A5/0, A5/1 and A5/2 lines of `a5_test.ok` and fails if a
 result differs. The KASUMI harness replays the A5/3 and A5/4 lines.

@@ -5,7 +5,7 @@
  * observation. The arguments are upstream's milenage_test.ok and xor2g_test.ok, whose
  * output is rebuilt from the same calls, and the run fails if a line differs.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <errno.h>
@@ -37,7 +37,7 @@ void milenage_generate(const uint8_t *opc, const uint8_t *amf, const uint8_t *k,
 /* Exported by libosmogsm, but in no header. */
 int osmo_auth_3g_from_2g(struct osmo_auth_vector *vec);
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define GUARD 0x55
 
 static const uint8_t zero16[16];

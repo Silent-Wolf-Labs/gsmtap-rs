@@ -6,7 +6,7 @@ python3 - "$script_dir" "$reference_dir" <<'PY'
 import hashlib,json,pathlib,sys
 script,root=map(pathlib.Path,sys.argv[1:])
 provenance=json.loads((script/'provenance.json').read_text())
-if provenance['revision'] != '950430e829a3dc1d162aa241bc0505745c5a7311': raise SystemExit('Reference revision mismatch')
+if provenance['revision'] != 'd2886bf3e648284ec798947b87f70022cf64d643': raise SystemExit('Reference revision mismatch')
 for path,expected in provenance['files'].items():
     if hashlib.sha256((root/path).read_bytes()).hexdigest()!=expected: raise SystemExit('Reference mismatch: '+path)
 generator=json.loads((script/'generator_provenance.json').read_text())

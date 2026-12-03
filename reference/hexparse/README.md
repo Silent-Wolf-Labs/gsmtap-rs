@@ -14,7 +14,7 @@ observations.
 The runner checks the hashes of `src/core/utils.c` and
 `include/osmocom/core/utils.h`. Those files and `tests/utils/utils_test.c` were
 compared byte-for-byte with upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. The runner then rebuilds `src/core`
+`d2886bf3e648284ec798947b87f70022cf64d643`. The runner then rebuilds `src/core`
 and links against it.
 
 ## Checking

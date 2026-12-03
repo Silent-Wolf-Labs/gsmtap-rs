@@ -36,7 +36,7 @@ fingerprint of the file and checks the sections, fields, provenance and value ra
 
 The runner checks the hashes of `src/core/use_count.c`, `include/osmocom/core/use_count.h`,
 `tests/use_count/use_count_test.c` and `tests/use_count/use_count_test.err`, verified
-byte-for-byte against upstream revision `950430e829a3dc1d162aa241bc0505745c5a7311`.
+byte-for-byte against upstream revision `d2886bf3e648284ec798947b87f70022cf64d643`.
 
 Upstream's test checks its results through logs, in `use_count_test.err`. The harness runs
 the test's sequence with its FSM reduced to the two states the test uses, and compares

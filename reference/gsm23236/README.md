@@ -29,9 +29,9 @@ Lists are written as `[first..last]` for each entry in list order, and C strings
 Out-parameters hold `0x5555` beforehand and text buffers `0x55`, so a record shows what a
 call wrote.
 
-`osmo_nri_v_limit_by_ranges()` divides by the number of the list's values that fit in the
-bit length. Each limit call runs in a child process that catches fatal signals, and the
-record holds the signal or the call's results.
+Before upstream d2886bf3 (OS#7146), `osmo_nri_v_limit_by_ranges()` divided by zero when no
+value of the list fit in the bit length. Each limit call still runs in a child process that
+catches fatal signals, and the record holds the signal or the call's results.
 
 ## Recorded C behavior
 
@@ -50,8 +50,8 @@ record holds the signal or the call's results.
 - **Limit:** a value from 0 picks the list's value at it modulo the number of values that
   fit in the bit length, in order. A bit length of 0 leaves only the value 0. Past 15 bits
   C's `int16_t` maximum wraps to -1 and no value fits. Where no value fits, as with an
-  empty list, C divides by zero and the process ends by `SIGFPE`. The TMSI form fails first
-  for a bit length other than 1 to 15.
+  empty list, C returns -1 and leaves the value alone. The TMSI form fails first for a bit
+  length other than 1 to 15.
 - **Text:** `empty`, or each entry as `first..last`. The documentation gives
   `23..42,123..142`, but no commas are written: that list gives `23..42123..142`. The
   buffer form truncates as `snprintf` does and returns the full length.
@@ -68,7 +68,7 @@ record holds the signal or the call's results.
 one section per kind of record. `tests/support/gsm23236_fixture.rs` pins an FNV-1a
 fingerprint of the file and checks the sections, fields, provenance and result codes. It
 also checks that lists are sorted with valid ranges apart, that failed calls left their
-inputs alone, that a limit result is in its list and only sweeps end by `SIGFPE`, that
+inputs alone, that a limit result is in its list and no limit call ends by a signal, that
 text buffers end with a NUL and an untouched byte, and that VTY messages match their
 results.
 
@@ -78,8 +78,8 @@ The runner checks the hashes of `src/gsm/gsm23236.c`, `include/osmocom/gsm/gsm23
 `src/core/utils.c` (for `osmo_str_to_int()`), `include/osmocom/core/utils.h` (for the
 string buffer macros), `include/osmocom/core/linuxlist.h`, `tests/gsm23236/gsm23236_test.c`
 and `tests/gsm23236/gsm23236_test.ok`. Each was verified byte-for-byte against upstream
-revision `950430e829a3dc1d162aa241bc0505745c5a7311`; `gsm23236.c` is unchanged on master
-as of 2026-11-18.
+revision `d2886bf3e648284ec798947b87f70022cf64d643`, which includes the fix for the division by zero
+(OS#7146).
 
 The harness replays upstream's `gsm23236_test` with the same calls, and records them with
 the source `upstream`. It fails unless the output it prints matches `gsm23236_test.ok`

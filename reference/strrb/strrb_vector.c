@@ -5,7 +5,7 @@
  * per event on a named ringbuffer. The first argument is upstream's strrb_test.ok. The
  * checks upstream's strrb_test.c makes are replayed, and the run fails if one differs.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <limits.h>
@@ -18,7 +18,7 @@
 #include <osmocom/core/talloc.h>
 #include <osmocom/core/utils.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define MAX_VALID_RECORDS 40
 
 static const char *source = "sweep";

@@ -31,7 +31,7 @@ The runner checks the hashes of `src/gsm/gsm0502.c`,
 `include/osmocom/gsm/gsm0502.h`, `src/gsm/gsm48.c`, `src/gsm/rsl.c`,
 `src/gsm/gsm_utils.c`, `tests/gsm0502/gsm0502_test.c` and
 `tests/gsm0502/gsm0502_test.ok`, verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. The harness replays all 258 frames in
+`d2886bf3e648284ec798947b87f70022cf64d643`. The harness replays all 258 frames in
 `gsm0502_test.ok` and fails if a result differs from that file.
 
 ## Checking

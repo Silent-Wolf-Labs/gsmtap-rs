@@ -6,7 +6,7 @@
  * xor2g_test.ok. The harness replays the vectors in comp128_test.c and the output of
  * both tests, and the run fails if a result differs.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <stdio.h>
@@ -18,7 +18,7 @@
 #include <osmocom/gsm/comp128.h>
 #include <osmocom/gsm/comp128v23.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define GUARD 0x55
 #define UPSTREAM_VECTORS 1024
 

@@ -7,7 +7,7 @@ static void extras(void)
 {
     printf(",\"utils_source_sha256\":\"a5d9d5dc5e4ba23a746257d4b751a6d2dc721a245442be8161d37ceb952fdce4\"");
     printf(",\"utils_header_sha256\":\"3a66898c8a085693541404cf47a5d18588432fceae668609edcc0ae24219c70d\"");
-    printf(",\"list_header_sha256\":\"9015f71c9e30755d48f8f8597c8a5362cb98f5acccf5149b9cf6a5a6b508e39f\"");
+    printf(",\"list_header_sha256\":\"a57fb15ed2a9f026b4841aceaae7bcbfad282367f8530035bd0ea11fbcaf6016\"");
 }
 static void layout(struct msgb *m, unsigned int kind)
 {

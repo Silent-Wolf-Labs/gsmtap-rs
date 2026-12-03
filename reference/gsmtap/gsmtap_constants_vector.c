@@ -4,14 +4,14 @@
  * Writes NDJSON: a metadata line, then one record per constant, with the name the header
  * gives it. The values are taken from the header at compile time.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <stdio.h>
 
 #include <osmocom/core/gsmtap.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define CONSTANT(name) printf("{\"kind\":\"constant\",\"name\":\"%s\",\"value\":%d}\n", #name, name)
 
 int main(void)

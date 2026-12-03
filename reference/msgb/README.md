@@ -93,7 +93,7 @@ and `panic.h`. Each mode adds its own dependencies:
   built as GNU C11, because the list macros use `typeof`.
 
 All were verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`, and the two generated headers were
+`d2886bf3e648284ec798947b87f70022cf64d643`, and the two generated headers were
 reproduced from the template. The recorded ABI is 8-bit bytes, 32-bit `int`
 and `unsigned int`, and 64-bit `unsigned long` and pointers. Panic cases use a
 controlled `setjmp`/`longjmp` handler, as the upstream tests do.

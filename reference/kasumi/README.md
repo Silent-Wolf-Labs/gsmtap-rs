@@ -45,7 +45,7 @@ The runner checks the hashes of:
   `tests/a5/a5_test.ok`.
 
 Each was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
 The harness reads every vector from `kasumi_test.c` and `a5_test.c`. It rebuilds
 `kasumi_test.ok` and the 24 A5/3 and A5/4 lines of `a5_test.ok` from its own calls, and

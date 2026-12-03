@@ -44,7 +44,7 @@ The runner checks the hashes of:
   and `tests/auth/xor2g_test.ok`.
 
 Each was verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
 The harness reads every vector from `comp128_test.c`, and fails if one differs. It
 rebuilds `comp128_test.ok` and `xor2g_test.ok` from its own calls and fails if a line

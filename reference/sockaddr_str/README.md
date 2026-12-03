@@ -32,7 +32,7 @@ fingerprint of the file and checks the sections, fields, provenance and value ra
 The runner checks the hashes of `src/core/sockaddr_str.c`,
 `include/osmocom/core/sockaddr_str.h`, `tests/sockaddr_str/sockaddr_str_test.c` and
 `tests/sockaddr_str/sockaddr_str_test.ok`, verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`.
+`d2886bf3e648284ec798947b87f70022cf64d643`.
 
 The harness replays upstream's test with the same calls, records them with the source
 `upstream`, and fails unless the output it prints matches `sockaddr_str_test.ok` byte for

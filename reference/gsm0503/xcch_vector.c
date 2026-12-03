@@ -9,7 +9,7 @@
  * with the unchanged pinned source, forced to that backend. The runner uses this
  * only to compare backends. Fixtures come from the linked library.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <inttypes.h>
@@ -33,7 +33,7 @@
 #define FORCE(simd) FORCE_(simd)
 #endif
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define L2_LEN 23
 #define BURST_BITS 116
 #define BURSTS_LEN (4 * BURST_BITS)

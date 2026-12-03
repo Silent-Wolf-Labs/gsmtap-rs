@@ -7,7 +7,7 @@
  * RACH lines and the checks upstream's gsm0408_test.c makes on these functions are
  * replayed, and the run fails if a result differs.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <inttypes.h>
@@ -20,7 +20,7 @@
 #include <osmocom/gsm/gsm0502.h>
 #include <osmocom/gsm/gsm_utils.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 
 /* The eight bands, then codes that name no band. */
 static const int band_codes[] = {

@@ -5,7 +5,7 @@
  * kind of record. The first argument is upstream's sockaddr_str_test.ok. Upstream's test is
  * replayed with the same calls, and the run fails unless its output matches that file.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #define _GNU_SOURCE
@@ -19,7 +19,7 @@
 #include <osmocom/core/sockaddr_str.h>
 #include <osmocom/core/utils.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 /* Bytes of a sockaddr_storage recorded; the harness checks the rest stay zero. */
 #define STORAGE_RECORDED 28
 #define JUNK_AF 99

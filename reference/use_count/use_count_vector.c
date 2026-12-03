@@ -8,7 +8,7 @@
  * sequence of upstream's use_count_test.c, with its FSM reduced to the two states the
  * test goes through, and the run fails if a use count line differs.
  *
- * Reference source revision: 950430e829a3dc1d162aa241bc0505745c5a7311
+ * Reference source revision: d2886bf3e648284ec798947b87f70022cf64d643
  */
 
 #include <errno.h>
@@ -22,7 +22,7 @@
 #include <osmocom/core/use_count.h>
 #include <osmocom/core/utils.h>
 
-#define COMMIT "950430e829a3dc1d162aa241bc0505745c5a7311"
+#define COMMIT "d2886bf3e648284ec798947b87f70022cf64d643"
 #define GUARD 0xa5
 #define TEXT_SIZE 1024
 

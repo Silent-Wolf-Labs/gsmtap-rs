@@ -95,7 +95,7 @@ The runner checks the hashes of `src/gsm/gsm48.c`, `src/gsm/gsm23003.c`,
 `include/osmocom/gsm/protocol/gsm_04_08.h`, `include/osmocom/gsm/protocol/gsm_23_003.h`,
 `src/core/utils.c` (for the BCD helpers), `include/osmocom/core/utils.h`,
 `tests/gsm0408/gsm0408_test.c` and `tests/gsm0408/gsm0408_test.ok`. Each was verified
-byte-for-byte against upstream revision `950430e829a3dc1d162aa241bc0505745c5a7311`. The
+byte-for-byte against upstream revision `d2886bf3e648284ec798947b87f70022cf64d643`. The
 runner builds with `-Wno-deprecated-declarations`, since the legacy functions are declared
 deprecated.
 

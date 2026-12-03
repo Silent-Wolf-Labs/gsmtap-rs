@@ -67,8 +67,9 @@ These results come from the C calls and must not be normalized:
 - Basic packing returns the packed byte count, clears unused low bits in a
   partial final byte and preserves the destination suffix. Unpacking writes
   only 0 or 1 and returns the bit count.
-- With zero bits, basic packing returns 0 and writes nothing, but basic
-  unpacking reads `src[0]`, writes its top bit to `dst[0]` and returns 1.
+- With zero bits, basic packing and unpacking return 0 and write nothing.
+  Before upstream 36e92721, unpacking read `src[0]`, wrote its top bit to
+  `dst[0]` and returned 1.
 - Extended packing treats any nonzero source byte as one. Mode 0 is MSB first;
   any nonzero mode is LSB first.
 - Extended calls return the ending output position, not the number of bits
@@ -92,7 +93,7 @@ outside the basic fixture's domain.
 Both runners check the hashes of `src/core/bits.c`
 (`bb33ceaf…c9fa1d`) and `include/osmocom/core/bits.h` (`922f568b…c297f7`),
 verified byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. The extended runner also requires
+`d2886bf3e648284ec798947b87f70022cf64d643`. The extended runner also requires
 8-bit bytes and 32-bit `int` and `unsigned int`.
 
 ## Checking

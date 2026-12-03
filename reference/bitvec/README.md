@@ -61,7 +61,7 @@ The runner checks the hashes of `src/core/bitvec.c`,
 `--adapters` it also checks `src/core/utils.c`, `include/osmocom/core/utils.h`
 and `tests/utils/utils_test.c`, which hold the hex parser. All were verified
 byte-for-byte against upstream revision
-`950430e829a3dc1d162aa241bc0505745c5a7311`. It requires a 32-bit `unsigned int`
+`d2886bf3e648284ec798947b87f70022cf64d643`. It requires a 32-bit `unsigned int`
 and, for the later modes, 32-bit signed returns and the recorded `EINTR` and
 `EOVERFLOW` values.
 
