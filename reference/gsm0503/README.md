@@ -1,6 +1,6 @@
 # GSM 05.03 channel coding reference
 
-Four harnesses call the public `libosmocoding`, `libosmocodec` and `libosmogsm` APIs
+Five harnesses call the public `libosmocoding`, `libosmocodec` and `libosmogsm` APIs
 directly. Each writes NDJSON: a metadata line, followed by one record per descriptor or
 call. Every destination byte starts as `0xa5`, and four guard bytes follow the requested
 length. Soft bits stay within the documented `sbit_t` range of -127 to 127.
@@ -106,6 +106,51 @@ the record order, fields, tables and buffer contract: an encoder writes exactly 
 block's positions with bits or, on error, nothing, a decoder writes only the frame it
 returns, and decode results agree with their bit totals and settings.
 
+## TCH/HS and FACCH/H
+
+`tch_hr_vector.c` records:
+
+- the `gsm620_unvoiced_bitorder` and `gsm620_voiced_bitorder` tables from
+  `libosmocodec`, and `gsm0503_tch_hr_interleaving` as data bit and burst pairs;
+- `gsm0503_tch_hr_interleave()` and `gsm0503_tch_hr_deinterleave()` on inputs that
+  reveal the whole permutation;
+- `gsm0503_tch_hr_encode()` on every single-bit HR frame in an unvoiced (mode 0) and a
+  voiced (mode 3) frame, random frames in each of the four modes, 15-byte RFC 5993
+  frames with several ToC octets, random FACCH frames, the zero-length bad-frame request
+  and invalid lengths, negative ones included;
+- `gsm0503_tch_hr_decode2()` on the upstream, unvoiced, voiced, FACCH and bad-frame
+  blocks: clean at several amplitudes and as an odd frame, erased bursts, bit flips,
+  additive noise, random erasures, altered stealing flags in even and odd frames, flags
+  outside the block, and input with no signal;
+- `gsm0503_tch_hr_facch_encode()` and `gsm0503_tch_hr_facch_decode()`, including flag
+  sums at and just above the FACCH decision threshold and speech blocks.
+
+A speech block takes the even data bits of its first two bursts and the odd data bits
+of the next two, with the `hu` flag of the first two and the `hl` flag of the others.
+FACCH/H spreads 456 bits over six bursts and sets `hu` in the first four and `hl` in the
+last four. Neighbouring blocks start two bursts apart. Every destination starts as
+`0xa5`; when decoding, the harness fills the other positions with random soft bits and
+the flags outside the block with speech values.
+
+`gsm0503_tch_hr_decode2()` takes a block as FACCH only when `odd` is 0 and the sum of
+those eight flags is negative. Its header documents `odd` as an odd or even frame
+number, but 1 means that no FACCH/H can start with the block's first burst, which is
+what osmo-bts passes (TS 45.002 clause 7 table 1). Then the flags are ignored. A speech block's bit errors cover only the 211
+convolutionally coded bits, not the 17 class 2 bits. The two mode bits sit at channel
+order positions 93 and 94 in both bit orders, so the decoder reads them first. A
+15-byte frame is taken as an RFC 5993 ToC octet followed by the frame; the ToC isn't
+checked. As for TCH/F, the zero-length request never decodes.
+
+The harness replays the four `test_hr` frames (one HR and three FACCH blocks) and the
+three FACCH/H `test_facch` frames in `tests/coding/coding_test.ok`, failing if the
+bursts, frame, error count or bit total differ.
+
+`tests/vectors/gsm0503/tch_hr_vectors.ndjson` is read by
+`tests/support/gsm0503_tch_hr_fixture.rs`. It pins an FNV-1a fingerprint and checks
+the record order, fields, tables and buffer contract: an encoder writes 232 positions
+for speech, 464 for FACCH or, on error, nothing, a decoder writes only the frame it
+returns, and decode results agree with their bit totals and odd flag.
+
 ## RACH and SCH
 
 `rach_sch_vector.c` records:
@@ -145,7 +190,8 @@ checks `tests/coding/coding_test.c` and `tests/coding/coding_test.ok`. The codes
 also checks `tests/conv/conv_gsm0503_test.c`, `tests/conv/conv.c`, `tests/conv/conv.h`
 and `tests/conv/conv_gsm0503_test.ok`. The TCH/FR runner also checks `gsm0503_tables.c`
 and its header, `src/codec/gsm610.c`, `src/codec/gsm660.c`,
-`include/osmocom/codec/codec.h` and both `coding_test` files. The RACH and SCH runner also
+`include/osmocom/codec/codec.h` and both `coding_test` files. The TCH/HR runner checks
+the same files with `src/codec/gsm620.c` in place of `gsm610.c` and `gsm660.c`. The RACH and SCH runner also
 checks `src/core/bits.c`, `include/osmocom/core/bits.h`, the `crc16gen` source and header
 and both `coding_test` files.
 
@@ -165,6 +211,7 @@ the fixtures don't depend on that, run:
 ./reference/gsm0503/run_xcch_vector.sh --check-backends
 ./reference/gsm0503/run_codes_vector.sh --check-backends
 ./reference/gsm0503/run_tch_fr_vector.sh --check-backends
+./reference/gsm0503/run_tch_hr_vector.sh --check-backends
 ./reference/gsm0503/run_rach_sch_vector.sh --check-backends
 ```
 
@@ -178,5 +225,6 @@ library's. All three backends are identical for every fixture. It needs an x86-6
 ./reference/gsm0503/run_xcch_vector.sh | cmp - tests/vectors/gsm0503/xcch_vectors.ndjson
 ./reference/gsm0503/run_codes_vector.sh | cmp - tests/vectors/gsm0503/codes_vectors.ndjson
 ./reference/gsm0503/run_tch_fr_vector.sh | cmp - tests/vectors/gsm0503/tch_fr_vectors.ndjson
+./reference/gsm0503/run_tch_hr_vector.sh | cmp - tests/vectors/gsm0503/tch_hr_vectors.ndjson
 ./reference/gsm0503/run_rach_sch_vector.sh | cmp - tests/vectors/gsm0503/rach_sch_vectors.ndjson
 ```
