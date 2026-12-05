@@ -1,6 +1,6 @@
 # GSM 05.03 channel coding reference
 
-Five harnesses call the public `libosmocoding`, `libosmocodec` and `libosmogsm` APIs
+Six harnesses call the public `libosmocoding`, `libosmocodec` and `libosmogsm` APIs
 directly. Each writes NDJSON: a metadata line, followed by one record per descriptor or
 call. Every destination byte starts as `0xa5`, and four guard bytes follow the requested
 length. Soft bits stay within the documented `sbit_t` range of -127 to 127.
@@ -151,6 +151,37 @@ the record order, fields, tables and buffer contract: an encoder writes 232 posi
 for speech, 464 for FACCH or, on error, nothing, a decoder writes only the frame it
 returns, and decode results agree with their bit totals and odd flag.
 
+## PDTCH CS-1 to CS-4
+
+`pdtch_vector.c` records:
+
+- the `gsm0503_pdtch_hl_hn_ubit` and `_sbit` stealing flag tables, the
+  `gsm0503_usf2six`, `gsm0503_usf2twelve_ubit` and `_sbit` USF code tables, and the
+  `gsm0503_puncture_cs2` and `_cs3` puncturing tables;
+- `gsm0503_pdtch_encode()` on every single-bit block of each coding scheme, spare bits
+  included, each USF in each scheme, random blocks and invalid lengths;
+- `gsm0503_pdtch_decode()` on the upstream and random blocks of each scheme: clean at
+  several amplitudes, erased bursts, bit flips, additive noise, random erasures, the
+  stealing flags of each scheme, flags with no information and one flag wrong; each
+  USF in each scheme; and input with no signal.
+
+The encoder writes all 464 burst positions, flags included, or nothing for a length
+other than 23, 34, 40 or 54. The decoder picks the scheme whose `hl` and `hn` flags are
+nearest, the first on a tie, so blocks with no flag information decode as CS-1. It sets
+the USF even when the parity check fails. On CS-1 the USF comes back with its three bits
+reversed, unlike CS-2 to CS-4. CS-2, CS-3 and CS-4 leave the spare bits of the last
+octet as they were in the destination, which shows as `0xa5` bits. CS-4 reports 0 or
+444 bit errors of 444. Every decode passes a USF pointer.
+
+The harness replays the eight GPRS `test_pdtch` blocks in `tests/coding/coding_test.ok`,
+failing if the bursts upstream prints (the first three), the block, the error count or
+the bit total differ.
+
+`tests/vectors/gsm0503/pdtch_vectors.ndjson` is read by
+`tests/support/gsm0503_pdtch_fixture.rs`. It pins an FNV-1a fingerprint and checks the
+record order, fields, the tables against each other (soft tables against bit tables,
+USF codes starting with the USF, 456 unpunctured bits) and the buffer contract.
+
 ## RACH and SCH
 
 `rach_sch_vector.c` records:
@@ -191,7 +222,9 @@ also checks `tests/conv/conv_gsm0503_test.c`, `tests/conv/conv.c`, `tests/conv/c
 and `tests/conv/conv_gsm0503_test.ok`. The TCH/FR runner also checks `gsm0503_tables.c`
 and its header, `src/codec/gsm610.c`, `src/codec/gsm660.c`,
 `include/osmocom/codec/codec.h` and both `coding_test` files. The TCH/HR runner checks
-the same files with `src/codec/gsm620.c` in place of `gsm610.c` and `gsm660.c`. The RACH and SCH runner also
+the same files with `src/codec/gsm620.c` in place of `gsm610.c` and `gsm660.c`. The PDTCH
+runner checks the TCH/HR runner's files without the codec ones, plus the `crc16gen`
+source and header. The RACH and SCH runner also
 checks `src/core/bits.c`, `include/osmocom/core/bits.h`, the `crc16gen` source and header
 and both `coding_test` files.
 
@@ -212,6 +245,7 @@ the fixtures don't depend on that, run:
 ./reference/gsm0503/run_codes_vector.sh --check-backends
 ./reference/gsm0503/run_tch_fr_vector.sh --check-backends
 ./reference/gsm0503/run_tch_hr_vector.sh --check-backends
+./reference/gsm0503/run_pdtch_vector.sh --check-backends
 ./reference/gsm0503/run_rach_sch_vector.sh --check-backends
 ```
 
@@ -226,5 +260,6 @@ library's. All three backends are identical for every fixture. It needs an x86-6
 ./reference/gsm0503/run_codes_vector.sh | cmp - tests/vectors/gsm0503/codes_vectors.ndjson
 ./reference/gsm0503/run_tch_fr_vector.sh | cmp - tests/vectors/gsm0503/tch_fr_vectors.ndjson
 ./reference/gsm0503/run_tch_hr_vector.sh | cmp - tests/vectors/gsm0503/tch_hr_vectors.ndjson
+./reference/gsm0503/run_pdtch_vector.sh | cmp - tests/vectors/gsm0503/pdtch_vectors.ndjson
 ./reference/gsm0503/run_rach_sch_vector.sh | cmp - tests/vectors/gsm0503/rach_sch_vectors.ndjson
 ```
