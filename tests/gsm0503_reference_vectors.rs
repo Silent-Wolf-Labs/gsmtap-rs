@@ -141,6 +141,22 @@ fn gsm0503_csd_fixture_rejects_corruption() {
     csd_fixture::check_corruptions(CSD_FIXTURE);
 }
 
+#[path = "support/gsm0503_egprs_fixture.rs"]
+mod egprs_fixture;
+
+const EGPRS_FIXTURE: &str = include_str!("vectors/gsm0503/egprs_vectors.ndjson");
+
+#[test]
+fn gsm0503_egprs_fixture_has_the_recorded_c_observations() {
+    let total: usize = egprs_fixture::SECTIONS.iter().map(|(_, count)| count).sum();
+    assert_eq!(egprs_fixture::validate(EGPRS_FIXTURE).len(), total);
+}
+
+#[test]
+fn gsm0503_egprs_fixture_rejects_corruption() {
+    egprs_fixture::check_corruptions(EGPRS_FIXTURE);
+}
+
 #[path = "support/gsm0503_rach_sch_fixture.rs"]
 mod rach_sch_fixture;
 

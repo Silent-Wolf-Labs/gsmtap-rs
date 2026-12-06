@@ -130,6 +130,7 @@ mkdir -p "$gsm0503_output_dir"
 "$repository_root/reference/gsm0503/run_tch_afs_vector.sh" > "$gsm0503_output_dir/tch_afs_vectors.ndjson"
 "$repository_root/reference/gsm0503/run_tch_ahs_vector.sh" > "$gsm0503_output_dir/tch_ahs_vectors.ndjson"
 "$repository_root/reference/gsm0503/run_csd_vector.sh" > "$gsm0503_output_dir/csd_vectors.ndjson"
+"$repository_root/reference/gsm0503/run_egprs_vector.sh" > "$gsm0503_output_dir/egprs_vectors.ndjson"
 "$repository_root/reference/gsm0503/run_rach_sch_vector.sh" > "$gsm0503_output_dir/rach_sch_vectors.ndjson"
 
 bitvec_output_dir="$output_dir/bitvec"
