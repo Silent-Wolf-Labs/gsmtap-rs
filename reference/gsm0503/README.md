@@ -182,6 +182,48 @@ the bit total differ.
 record order, fields, the tables against each other (soft tables against bit tables,
 USF codes starting with the USF, 456 unpunctured bits) and the buffer contract.
 
+## TCH/AFS and AMR DTX
+
+`tch_afs_vector.c` records:
+
+- the `gsm0503_afs_ic_ubit` and `_sbit` in-band tables and every
+  `gsm0503_amr_dtx_frame_name()`;
+- `gsm0503_tch_afs_encode()` on every single-bit frame of each mode, with the in-band id
+  cycling, random frames, bad frames (length 0), FACCH/F (which C encodes without
+  checking `ft` and `cmr`), a mixed codec set, and the calls C rejects: invalid lengths,
+  `ft` outside the codec set, `cmr` or `ft` above 3 and a codec number above 7;
+- `gsm0503_tch_afs_decode()` and `gsm0503_tch_afs_decode_dtx()` on frames of each mode,
+  in both the CMI and the CMR phase, bad frames, FACCH, codec sets of one to four modes,
+  in-band ids beyond the set, speech after DTX blocks, input with no signal, all
+  negative and random soft bits;
+- `gsm0503_detect_afs_dtx_frame2()` on SID_FIRST, SID_UPDATE and ONSET blocks with each
+  in-band id, with bit errors and erasures, and on speech and random soft bits;
+- `gsm0503_tch_afs_decode_dtx()` on SID_FIRST, both windows of SID_UPDATE (with good and
+  damaged comfort noise) and ONSET blocks with each in-band id, in both phases.
+
+C has no SID or ONSET encoder, so the harness builds those blocks as TS 45.003 3.9
+specifies, from C's own in-band tables, CRC14, SID_UPDATE convolutional code and
+interleavers. Before each decode of such a block it writes a `dtx_source` record with
+the frame type, the in-band ids it built in and the comfort noise bits, so a consumer can
+take expected values from the inputs where C doesn't read them. Detect records carry the
+built id in `in_band`. `cmr` starts as 0xee, except in the upstream SID_UPDATE replay,
+which starts it at 0 as upstream does, and `mode_id` starts as 99.
+
+C reads no in-band data from SID frames, writes an ONSET's CMI to `cmr` in the CMR phase,
+and writes an ONSET's id to `ft` even when it is beyond the codec set
+(`onset_small_acs`). An in-band id beyond the set returns the id with no frame. Speech
+decodes write 0 to the spare bits of the last octet.
+
+The harness replays the TCH/AFS parts of upstream's `tests/dtx/dtx_gsm0503_test.c`,
+parsing its soft bit strings from the test source, and fails if the detected frame
+types, counts or decoded bytes differ from `tests/dtx/dtx_gsm0503_test.ok`.
+
+`tests/vectors/gsm0503/tch_afs_vectors.ndjson` is read by
+`tests/support/gsm0503_tch_afs_fixture.rs`. It pins an FNV-1a fingerprint and checks the
+record order, fields, the tables against each other, the encoder's written positions
+and flags, decode return values against their bit totals, the in-band rules, untouched
+guard bytes, detection counts against the threshold, and the DTX sources.
+
 ## RACH and SCH
 
 `rach_sch_vector.c` records:
@@ -224,7 +266,9 @@ and its header, `src/codec/gsm610.c`, `src/codec/gsm660.c`,
 `include/osmocom/codec/codec.h` and both `coding_test` files. The TCH/HR runner checks
 the same files with `src/codec/gsm620.c` in place of `gsm610.c` and `gsm660.c`. The PDTCH
 runner checks the TCH/HR runner's files without the codec ones, plus the `crc16gen`
-source and header. The RACH and SCH runner also
+source and header. The TCH/AFS runner checks the PDTCH runner's files with
+`gsm0503_amr_dtx.c` and its header, `src/core/utils.c`, `include/osmocom/core/utils.h`
+and `tests/dtx/dtx_gsm0503_test.c` and `.ok` in place of the `coding_test` files. The RACH and SCH runner also
 checks `src/core/bits.c`, `include/osmocom/core/bits.h`, the `crc16gen` source and header
 and both `coding_test` files.
 
@@ -246,6 +290,7 @@ the fixtures don't depend on that, run:
 ./reference/gsm0503/run_tch_fr_vector.sh --check-backends
 ./reference/gsm0503/run_tch_hr_vector.sh --check-backends
 ./reference/gsm0503/run_pdtch_vector.sh --check-backends
+./reference/gsm0503/run_tch_afs_vector.sh --check-backends
 ./reference/gsm0503/run_rach_sch_vector.sh --check-backends
 ```
 
@@ -261,5 +306,6 @@ library's. All three backends are identical for every fixture. It needs an x86-6
 ./reference/gsm0503/run_tch_fr_vector.sh | cmp - tests/vectors/gsm0503/tch_fr_vectors.ndjson
 ./reference/gsm0503/run_tch_hr_vector.sh | cmp - tests/vectors/gsm0503/tch_hr_vectors.ndjson
 ./reference/gsm0503/run_pdtch_vector.sh | cmp - tests/vectors/gsm0503/pdtch_vectors.ndjson
+./reference/gsm0503/run_tch_afs_vector.sh | cmp - tests/vectors/gsm0503/tch_afs_vectors.ndjson
 ./reference/gsm0503/run_rach_sch_vector.sh | cmp - tests/vectors/gsm0503/rach_sch_vectors.ndjson
 ```

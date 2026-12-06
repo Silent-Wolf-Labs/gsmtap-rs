@@ -127,6 +127,7 @@ mkdir -p "$gsm0503_output_dir"
 "$repository_root/reference/gsm0503/run_tch_fr_vector.sh" > "$gsm0503_output_dir/tch_fr_vectors.ndjson"
 "$repository_root/reference/gsm0503/run_tch_hr_vector.sh" > "$gsm0503_output_dir/tch_hr_vectors.ndjson"
 "$repository_root/reference/gsm0503/run_pdtch_vector.sh" > "$gsm0503_output_dir/pdtch_vectors.ndjson"
+"$repository_root/reference/gsm0503/run_tch_afs_vector.sh" > "$gsm0503_output_dir/tch_afs_vectors.ndjson"
 "$repository_root/reference/gsm0503/run_rach_sch_vector.sh" > "$gsm0503_output_dir/rach_sch_vectors.ndjson"
 
 bitvec_output_dir="$output_dir/bitvec"
