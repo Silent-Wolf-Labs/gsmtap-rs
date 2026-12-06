@@ -1,6 +1,6 @@
 # GSM 05.03 channel coding reference
 
-Six harnesses call the public `libosmocoding`, `libosmocodec` and `libosmogsm` APIs
+Ten harnesses call the public `libosmocoding`, `libosmocodec` and `libosmogsm` APIs
 directly. Each writes NDJSON: a metadata line, followed by one record per descriptor or
 call. Every destination byte starts as `0xa5`, and four guard bytes follow the requested
 length. Soft bits stay within the documented `sbit_t` range of -127 to 127.
@@ -317,6 +317,44 @@ encoders write only data positions (the 22-burst ones only setting bits, TCH/F2.
 clearing flags), decode results against the channel's bit count and guard bytes, and
 the FACCH results.
 
+## EGPRS PDTCH MCS-1 to MCS-9
+
+`egprs_vector.c` records:
+
+- `gsm0503_pdtch_egprs_encode()` for every CPS value of each header type at every
+  downlink length of that type, each USF of each MCS, every header bit but the CPS field
+  and sampled data and spare bits of MCS-1, 5 and 7, and 17 lengths that aren't an MCS;
+- `gsm0503_pdtch_egprs_decode()` on uplink blocks of every CPS value; on blocks of each
+  MCS at several amplitudes, with erased bursts, bit flips, noise, erasures, a lost
+  header, lost data, a lost first or second half for MCS-7 to MCS-9, inverted stealing
+  bits and other puncturings; on downlink bursts, which fail the uplink header check;
+  on lengths other than 464 and 1392; and on all-zero, all-one and random soft bits.
+
+C encodes only the downlink and decodes only the uplink, so the harness codes uplink
+blocks itself, from C's exported CRCs, convolutional codes, puncturing tables, uplink
+interleavers and burst maps, and `gsm0503_mcs5_burst_swap()`. For MCS-1 P1 it uses a
+copy of C's puncturing table corrected as TS 45.003 5.1.5.1.4 gives it, sending coded
+bit 73 and not 71 (osmocore-rs LB-048). C decodes such a clean block with two bit
+errors.
+
+An encode returns 464 or 1392 bits, or -1 for a length or CPS value it refuses, leaving
+the bursts alone. A decode returns the uplink block's bytes, -EIO when the header's
+parity check fails or for MCS-7 to MCS-9 CPS values 29 to 31, -EINVAL for MCS-7 CPS
+values 3 and 7, -ENOTSUP for MCS-1 to MCS-4 CPS value 15, -EFAULT when a data block's
+parity check fails, or -EOVERFLOW for a length other than 464 and 1392. `n_bits_total`
+counts the data block's mother code, punctured bits included (osmocore-rs LB-049).
+The decoder leaves the spare bits of the block's last byte as they were.
+
+The harness replays the EGPRS block of upstream's `test_pdtch` and fails if its bursts
+differ from `tests/coding/coding_test.ok`; it records the encode and the uplink decode
+of those bursts, which fails the header check as upstream's does.
+
+`tests/vectors/gsm0503/egprs_vectors.ndjson` is read by
+`tests/support/gsm0503_egprs_fixture.rs`. It pins an FNV-1a fingerprint and checks the
+record order, fields, encode results against the block length, refused encodes that
+leave the bursts alone, unpacked burst bits, decode results against the MCS's uplink
+length and mother code counts, and guard bytes.
+
 ## RACH and SCH
 
 `rach_sch_vector.c` records:
@@ -363,7 +401,10 @@ source and header. The TCH/AFS runner checks the PDTCH runner's files with
 `gsm0503_amr_dtx.c` and its header, `src/core/utils.c`, `include/osmocom/core/utils.h`
 and `tests/dtx/dtx_gsm0503_test.c` and `.ok` in place of the `coding_test` files. The TCH/AHS
 runner checks the same files as the TCH/AFS runner. The CSD runner checks the TCH/HR runner's
-files without the codec ones, plus `src/core/bits.c`, `src/core/utils.c` and their headers. The RACH and SCH runner also
+files without the codec ones, plus `src/core/bits.c`, `src/core/utils.c` and their headers. The EGPRS
+runner checks the CSD runner's files with the `crc16gen` source and header in place of
+`crc64gen`'s, plus `include/osmocom/core/crcgen.h`, `src/gsm/gprs_rlc.c` and
+`include/osmocom/gsm/protocol/gsm_44_060.h`. The RACH and SCH runner also
 checks `src/core/bits.c`, `include/osmocom/core/bits.h`, the `crc16gen` source and header
 and both `coding_test` files.
 
@@ -388,6 +429,7 @@ the fixtures don't depend on that, run:
 ./reference/gsm0503/run_tch_afs_vector.sh --check-backends
 ./reference/gsm0503/run_tch_ahs_vector.sh --check-backends
 ./reference/gsm0503/run_csd_vector.sh --check-backends
+./reference/gsm0503/run_egprs_vector.sh --check-backends
 ./reference/gsm0503/run_rach_sch_vector.sh --check-backends
 ```
 
@@ -406,5 +448,6 @@ library's. All three backends are identical for every fixture. It needs an x86-6
 ./reference/gsm0503/run_tch_afs_vector.sh | cmp - tests/vectors/gsm0503/tch_afs_vectors.ndjson
 ./reference/gsm0503/run_tch_ahs_vector.sh | cmp - tests/vectors/gsm0503/tch_ahs_vectors.ndjson
 ./reference/gsm0503/run_csd_vector.sh | cmp - tests/vectors/gsm0503/csd_vectors.ndjson
+./reference/gsm0503/run_egprs_vector.sh | cmp - tests/vectors/gsm0503/egprs_vectors.ndjson
 ./reference/gsm0503/run_rach_sch_vector.sh | cmp - tests/vectors/gsm0503/rach_sch_vectors.ndjson
 ```
