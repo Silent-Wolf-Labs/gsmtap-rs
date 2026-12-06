@@ -224,6 +224,64 @@ record order, fields, the tables against each other, the encoder's written posit
 and flags, decode return values against their bit totals, the in-band rules, untouched
 guard bytes, detection counts against the threshold, and the DTX sources.
 
+## TCH/AHS and its DTX
+
+`tch_ahs_vector.c` records:
+
+- the `gsm0503_ahs_ic_ubit` and `_sbit` in-band tables;
+- `gsm0503_tch_ahs_encode()` on every single-bit frame of each mode, with each in-band
+  id, on random frames, bad frames and FACCH/H, with codec sets of one to four modes, and
+  on the 10.2 and 12.2 kbit/s modes, which C rejects;
+- `gsm0503_tch_ahs_decode()` and `gsm0503_tch_ahs_decode_dtx()` on frames of each mode in
+  both phases, at several amplitudes, with bit flips, erasures, noise, erased bursts,
+  in-band ids beyond the set, and with each `odd` on FACCH/H and on speech blocks with
+  stealing flags set. Where an `odd` = 0 decode's stealing flags give one decision summed
+  over the seven flags C reads and the other over all eight, the harness first records
+  the same bursts with `odd` = 1, so C's speech decode of them is in the fixture too;
+- `gsm0503_detect_ahs_dtx_frame2()` on each DTX block's 228 bits followed by 228 zeros,
+  with each in-band id, and on speech blocks;
+- `gsm0503_tch_ahs_decode_dtx()` on SID_UPDATE, SID_FIRST_P1 and P2, SID_FIRST_INH,
+  SID_UPDATE_INH and ONSET, built in a stream of bursts as TS 45.003 3.10 specifies,
+  with each in-band id in both phases, damaged comfort noise and codec sets too small
+  for the id.
+
+As for TCH/AFS, the harness builds the DTX blocks from C's own tables, CRC14, SID_UPDATE
+code and interleavers, and writes a `dtx_source` record with the frame, the ids and the
+comfort noise before each decode. `cmr` and the bytes after the codec set start as 0xee.
+
+C's INH checks read 114 bits past the 228-bit block, which `gsm0503_tch_ahs_decode_dtx()`
+leaves uninitialized on its stack. The harness clears 16 KiB of stack before each
+decode, so those bits read as 0 and the output is reproducible. To see that C's result
+depends on them, run:
+
+```bash
+./reference/gsm0503/run_tch_ahs_vector.sh --uninitialized
+```
+
+It decodes the first 228 bits of upstream's SID_FIRST_INH sample, after filling the
+stack with each phase of a pattern carrying the marker and once after clearing it. One
+phase gives AHS_SID_FIRST_INH with no bit errors, the others and the cleared stack give
+speech with 32 of 212 wrong, so the result depends on memory C never wrote. The fixture
+doesn't contain this output.
+
+C decides FACCH/H from seven stealing flags, misses INH blocks built as the spec
+specifies, reads no in-band data from SID_UPDATE, SID_FIRST_P1 or INH frames, writes an
+ONSET's CMI to `cmr` in the CMR phase, writes ONSET and SID_FIRST_P2 ids to `ft`
+unchecked, and for a SID_FIRST_P2 in the CMI phase reads `codec[id]` past the set
+(`sid_first_p2_small_acs`). For a 10.2 or 12.2 kbit/s mode it returns -1 with 159 of
+159 bits wrong. Without DTX, an in-band id beyond the set leaves the counts alone.
+
+The harness replays the TCH/AHS parts of upstream's `tests/dtx/dtx_gsm0503_test.c`, and
+fails if the detected frame types, counts or decoded bytes differ from
+`tests/dtx/dtx_gsm0503_test.ok`.
+
+`tests/vectors/gsm0503/tch_ahs_vectors.ndjson` is read by
+`tests/support/gsm0503_tch_ahs_fixture.rs`. It pins an FNV-1a fingerprint and checks the
+record order, fields, the tables, the encoder's written positions for speech and
+FACCH/H, decode return values against their bit totals, the in-band rules, untouched
+guard bytes, detection counts against the threshold, the zeros after each detected
+block, and the DTX sources.
+
 ## RACH and SCH
 
 `rach_sch_vector.c` records:
@@ -268,7 +326,8 @@ the same files with `src/codec/gsm620.c` in place of `gsm610.c` and `gsm660.c`. 
 runner checks the TCH/HR runner's files without the codec ones, plus the `crc16gen`
 source and header. The TCH/AFS runner checks the PDTCH runner's files with
 `gsm0503_amr_dtx.c` and its header, `src/core/utils.c`, `include/osmocom/core/utils.h`
-and `tests/dtx/dtx_gsm0503_test.c` and `.ok` in place of the `coding_test` files. The RACH and SCH runner also
+and `tests/dtx/dtx_gsm0503_test.c` and `.ok` in place of the `coding_test` files. The TCH/AHS
+runner checks the same files as the TCH/AFS runner. The RACH and SCH runner also
 checks `src/core/bits.c`, `include/osmocom/core/bits.h`, the `crc16gen` source and header
 and both `coding_test` files.
 
@@ -291,6 +350,7 @@ the fixtures don't depend on that, run:
 ./reference/gsm0503/run_tch_hr_vector.sh --check-backends
 ./reference/gsm0503/run_pdtch_vector.sh --check-backends
 ./reference/gsm0503/run_tch_afs_vector.sh --check-backends
+./reference/gsm0503/run_tch_ahs_vector.sh --check-backends
 ./reference/gsm0503/run_rach_sch_vector.sh --check-backends
 ```
 
@@ -307,5 +367,6 @@ library's. All three backends are identical for every fixture. It needs an x86-6
 ./reference/gsm0503/run_tch_hr_vector.sh | cmp - tests/vectors/gsm0503/tch_hr_vectors.ndjson
 ./reference/gsm0503/run_pdtch_vector.sh | cmp - tests/vectors/gsm0503/pdtch_vectors.ndjson
 ./reference/gsm0503/run_tch_afs_vector.sh | cmp - tests/vectors/gsm0503/tch_afs_vectors.ndjson
+./reference/gsm0503/run_tch_ahs_vector.sh | cmp - tests/vectors/gsm0503/tch_ahs_vectors.ndjson
 ./reference/gsm0503/run_rach_sch_vector.sh | cmp - tests/vectors/gsm0503/rach_sch_vectors.ndjson
 ```
