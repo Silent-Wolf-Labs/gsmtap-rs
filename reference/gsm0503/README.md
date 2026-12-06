@@ -282,6 +282,41 @@ FACCH/H, decode return values against their bit totals, the in-band rules, untou
 guard bytes, detection counts against the threshold, the zeros after each detected
 block, and the DTX sources.
 
+## CSD data channels
+
+`csd_vector.c` records:
+
+- `gsm0503_tch_f96_interleave()` and `_deinterleave()` on each position's low and high
+  byte and on random bytes, into destinations that start as `FILL`;
+- every TCH/F14.4, F9.6, F4.8, H4.8, F2.4 and H2.4 encoder on each single data bit,
+  into cleared bursts, as the list of positions that became 1;
+- each encoder on random data into bursts holding zeros, `FILL`, ones, set `hu` or `hl`
+  stealing flags, a mix of flags, or random bits, with the bursts before and after;
+- streams of eleven random blocks, block n encoded at burst 4n into cleared bursts, with
+  no FACCH or with a FACCH/F (FACCH/H on the half-rate channels) at block 5, encoded
+  before or after that data block;
+- each decoder on the window of block 5 of a stream at several amplitudes, with erased
+  bursts, bit flips, noise, erasures and set stealing flags, on the windows of blocks 3
+  to 6 of the FACCH streams, and on all-zero, all-one and random soft bits, with
+  `gsm0503_tch_fr_facch_decode()` or `_hr_` on the FACCH.
+
+Data is unpacked bits, one byte per bit. Every encoder but TCH/F2.4 ORs its block into
+the bursts it is given and skips each half burst whose stealing flag there is set; it
+writes no flags. TCH/F2.4 maps like TCH/FS, writing half of each burst and clearing its
+flag. The decoders don't read the flags and always return the block's bit count, with
+456 bits compared.
+
+The harness replays upstream's `test_csd`, with and without FACCH, and fails if a
+decoded block or count, or the FACCH block and its counts, differ from
+`tests/coding/coding_test.ok`.
+
+`tests/vectors/gsm0503/csd_vectors.ndjson` is read by
+`tests/support/gsm0503_csd_fixture.rs`. It pins an FNV-1a fingerprint and checks the
+record order, fields, that every data bit of every channel is recorded in order, that
+encoders write only data positions (the 22-burst ones only setting bits, TCH/F2.4 also
+clearing flags), decode results against the channel's bit count and guard bytes, and
+the FACCH results.
+
 ## RACH and SCH
 
 `rach_sch_vector.c` records:
@@ -327,7 +362,8 @@ runner checks the TCH/HR runner's files without the codec ones, plus the `crc16g
 source and header. The TCH/AFS runner checks the PDTCH runner's files with
 `gsm0503_amr_dtx.c` and its header, `src/core/utils.c`, `include/osmocom/core/utils.h`
 and `tests/dtx/dtx_gsm0503_test.c` and `.ok` in place of the `coding_test` files. The TCH/AHS
-runner checks the same files as the TCH/AFS runner. The RACH and SCH runner also
+runner checks the same files as the TCH/AFS runner. The CSD runner checks the TCH/HR runner's
+files without the codec ones, plus `src/core/bits.c`, `src/core/utils.c` and their headers. The RACH and SCH runner also
 checks `src/core/bits.c`, `include/osmocom/core/bits.h`, the `crc16gen` source and header
 and both `coding_test` files.
 
@@ -351,6 +387,7 @@ the fixtures don't depend on that, run:
 ./reference/gsm0503/run_pdtch_vector.sh --check-backends
 ./reference/gsm0503/run_tch_afs_vector.sh --check-backends
 ./reference/gsm0503/run_tch_ahs_vector.sh --check-backends
+./reference/gsm0503/run_csd_vector.sh --check-backends
 ./reference/gsm0503/run_rach_sch_vector.sh --check-backends
 ```
 
@@ -368,5 +405,6 @@ library's. All three backends are identical for every fixture. It needs an x86-6
 ./reference/gsm0503/run_pdtch_vector.sh | cmp - tests/vectors/gsm0503/pdtch_vectors.ndjson
 ./reference/gsm0503/run_tch_afs_vector.sh | cmp - tests/vectors/gsm0503/tch_afs_vectors.ndjson
 ./reference/gsm0503/run_tch_ahs_vector.sh | cmp - tests/vectors/gsm0503/tch_ahs_vectors.ndjson
+./reference/gsm0503/run_csd_vector.sh | cmp - tests/vectors/gsm0503/csd_vectors.ndjson
 ./reference/gsm0503/run_rach_sch_vector.sh | cmp - tests/vectors/gsm0503/rach_sch_vectors.ndjson
 ```
