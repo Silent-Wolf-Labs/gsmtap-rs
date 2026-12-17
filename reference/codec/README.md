@@ -1,9 +1,10 @@
 # Speech codec reference
 
-Two harnesses call the public API of `libosmocodec`, declared in `osmocom/codec/codec.h`,
-directly: `amr_vector.c` for AMR (`gsm690.c`) and `sid_vector.c` for FR, EFR and HR
-comfort noise (`gsm610.c`, `gsm660.c`, `gsm620.c` and `hr_sid_class.c`). Each writes
-NDJSON: a metadata line, followed by one record per frame, table or call. Every
+Three harnesses call the public API of `libosmocodec`, declared in `osmocom/codec/codec.h`
+and `osmocom/codec/ecu.h`, directly: `amr_vector.c` for AMR (`gsm690.c`), `sid_vector.c`
+for FR, EFR and HR comfort noise (`gsm610.c`, `gsm660.c`, `gsm620.c` and
+`hr_sid_class.c`) and `ecu_vector.c` for error concealment (`ecu.c` and `ecu_fr.c`). Each
+writes NDJSON: a metadata line, followed by one record per frame, table or call. Every
 destination starts as `0xa5` (`0xa5a5` for 16-bit parameters) and is recorded whole, with
 four guard bytes or words past the frame, the longest one for AMR, so positions C leaves
 alone show.
@@ -61,6 +62,32 @@ inputs, and the FR and HR SID checks of `codec_test`, and fails unless each resu
 the `.ok` file. HR inputs are converted from the TI DSP format with the public
 `gsm620_*_bitorder` tables, as upstream's test does.
 
+## Error concealment
+
+`ecu_vector.c` records whether `osmo_ecu_init()` creates an ECU for each codec; only full
+rate has one. Then it records sequences. Each starts a new ECU with a `sequence` record and
+lists every `osmo_ecu_frame_in()` (`in`) and `osmo_ecu_frame_out()` (`out`) call in order,
+with `osmo_ecu_is_dtx_pause()` after it (`dtx`):
+
+- `no_input`, and `speech_loss` with 20 frames lost after a speech frame, for block
+  amplitudes that are equal, unequal, and at and around the muting step of 4;
+- `speech_recovery`: several losses in one call, over which the random grid positions
+  carry on;
+- `sid_loss` past the end of muting for six block amplitudes, `sid_repair` with a bit
+  error, `sid_updates` with new SID frames before, during and after the 48th lost frame,
+  and `speech_pause_speech`;
+- `invalid_sid_*`: an invalid SID frame during comfort noise, as the first frame, during
+  and after muting, and after speech;
+- `ignored`: frames with `bfi` set, of other lengths and with each other signature.
+
+Speech frames are cut from PRBS15 with the signature and block amplitudes set, and SID
+frames are made from them with `osmo_fr_sid_reset()`.
+
+It replays the two sequences of upstream's `codec_ecu_fr_test` that use the ECU API,
+reading inputs and outputs from its `.ok` file, and fails unless each output matches. The
+deprecated `osmo_ecu_fr_reset()` and `osmo_ecu_fr_conceal()` and the plugin hook
+`osmo_ecu_register()` aren't recorded, as osmocore-rs leaves them out.
+
 ## Fixtures
 
 `tests/vectors/codec/amr_vectors.ndjson` is read by `tests/support/codec_amr_fixture.rs`,
@@ -75,6 +102,11 @@ lengths, BCI results for HR only, a perfect SID frame classified as valid,
 `bfi_from_bci` never cleared, resets and preening that stay within the frame, a rejected
 frame left untouched, and upstream's records in its order.
 
+`tests/vectors/codec/ecu_vectors.ndjson` is read by `tests/support/codec_ecu_fixture.rs`,
+which pins the fingerprint and checks the fields, provenance, and each sequence's name and
+number of calls: every output is 33 bytes with the signature and an untouched guard, and
+only a whole good frame changes the DTX pause state.
+
 ## Provenance
 
 Each runner checks the hashes of the C sources, headers and upstream test files it uses,
@@ -87,4 +119,5 @@ verified byte-for-byte against upstream revision
 ```bash
 ./reference/codec/run_amr_vector.sh | cmp - tests/vectors/codec/amr_vectors.ndjson
 ./reference/codec/run_sid_vector.sh | cmp - tests/vectors/codec/sid_vectors.ndjson
+./reference/codec/run_ecu_vector.sh | cmp - tests/vectors/codec/ecu_vectors.ndjson
 ```
