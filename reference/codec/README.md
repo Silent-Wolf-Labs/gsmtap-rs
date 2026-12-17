@@ -1,10 +1,12 @@
 # Speech codec reference
 
-`amr_vector.c` calls the public AMR API of `libosmocodec` (`gsm690.c`, declared in
-`osmocom/codec/codec.h`) directly. It writes NDJSON: a metadata line, followed by one
-record per table or call. Every destination starts as `0xa5` (`0xa5a5` for 16-bit
-parameters) and is recorded whole, with four guard bytes or words past the longest
-frame, so positions C leaves alone show.
+Two harnesses call the public API of `libosmocodec`, declared in `osmocom/codec/codec.h`,
+directly: `amr_vector.c` for AMR (`gsm690.c`) and `sid_vector.c` for FR, EFR and HR
+comfort noise (`gsm610.c`, `gsm660.c`, `gsm620.c` and `hr_sid_class.c`). Each writes
+NDJSON: a metadata line, followed by one record per frame, table or call. Every
+destination starts as `0xa5` (`0xa5a5` for 16-bit parameters) and is recorded whole, with
+four guard bytes or words past the frame, the longest one for AMR, so positions C leaves
+alone show.
 
 ## AMR
 
@@ -33,6 +35,32 @@ It also replays upstream's `test_sid_dec()` and `test_amr_rt()` from
 uninitialized bytes. The fixture reader checks those records against
 `tests/codec/codec_test.ok`.
 
+## FR, EFR and HR comfort noise
+
+`sid_vector.c` finds each codec's SID field by flipping one bit of a perfect SID frame at
+a time and asking the codec's own check; the perfect frames come from C's resets of its
+silence and homing frames. It records:
+
+- `osmo_gsm611_silence_frame`, `osmo_gsm620_silence_frame`, `osmo_gsm620_homing_frame`,
+  `osmo_gsm660_homing_frame` and the names and values of `enum gsm610_rtp_bit_offsets`,
+  which the runner lists from `gsm610_bits.h`;
+- `osmo_fr_check_sid()`, `osmo_efr_check_sid()` and `osmo_hr_check_sid()` with
+  `osmo_*_sid_classify()` on each SID frame with one bit flipped, with the first 2 to all
+  bits of its SID field flipped, with every bit outside the field flipped too, and on PRBS,
+  all-zero, all-one, silence and homing frames. HR is classified with and without BCI;
+- `osmo_hr_sid_classify()` with zeros among class 1 and class 2 bits around each
+  threshold, in frames read as voiced and unvoiced, and its `bfi_from_bci` output when
+  NULL, false or already true;
+- the checks at each payload length from 0 to one past the frame, and FR and EFR with each
+  signature;
+- `osmo_*_sid_reset()` and `osmo_fr_sid_preen()` and `osmo_efr_sid_preen()` on PRBS,
+  all-zero and all-one frames and on SID frames with 0 to 3 errors.
+
+It replays upstream's `codec_fr_sid_test`, `codec_efr_sid_test` and `codec_hr_sid_test`
+inputs, and the FR and HR SID checks of `codec_test`, and fails unless each result matches
+the `.ok` file. HR inputs are converted from the TI DSP format with the public
+`gsm620_*_bitorder` tables, as upstream's test does.
+
 ## Fixtures
 
 `tests/vectors/codec/amr_vectors.ndjson` is read by `tests/support/codec_amr_fixture.rs`,
@@ -41,17 +69,22 @@ and buffer contract: tables are consistent with each other, outputs are unpacked
 with untouched guards, a failed call leaves its destination and outputs alone, and the
 RTP encoder writes only the header.
 
+`tests/vectors/codec/sid_vectors.ndjson` is read by `tests/support/codec_sid_fixture.rs`,
+which likewise pins the fingerprint and checks the sections, fields and provenance: frame
+lengths, BCI results for HR only, a perfect SID frame classified as valid,
+`bfi_from_bci` never cleared, resets and preening that stay within the frame, a rejected
+frame left untouched, and upstream's records in its order.
+
 ## Provenance
 
-The runner checks the hashes of `src/codec/gsm690.c`, `include/osmocom/codec/codec.h`,
-`src/core/utils.c`, `include/osmocom/core/utils.h`, `src/core/bits.c`,
-`include/osmocom/core/bits.h`, `src/core/prbs.c`, `include/osmocom/core/prbs.h`,
-`tests/codec/codec_test.c` and `tests/codec/codec_test.ok`, verified byte-for-byte
-against upstream revision `d2886bf3e648284ec798947b87f70022cf64d643`. It builds the
-checkout's `src/core` and `src/codec` and links against those libraries.
+Each runner checks the hashes of the C sources, headers and upstream test files it uses,
+verified byte-for-byte against upstream revision
+`d2886bf3e648284ec798947b87f70022cf64d643`, builds the checkout's `src/core` and
+`src/codec`, and links against those libraries.
 
 ## Checking
 
 ```bash
 ./reference/codec/run_amr_vector.sh | cmp - tests/vectors/codec/amr_vectors.ndjson
+./reference/codec/run_sid_vector.sh | cmp - tests/vectors/codec/sid_vectors.ndjson
 ```

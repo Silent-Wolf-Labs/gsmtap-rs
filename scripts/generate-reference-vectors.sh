@@ -136,6 +136,7 @@ mkdir -p "$gsm0503_output_dir"
 codec_output_dir="$output_dir/codec"
 mkdir -p "$codec_output_dir"
 "$repository_root/reference/codec/run_amr_vector.sh" > "$codec_output_dir/amr_vectors.ndjson"
+"$repository_root/reference/codec/run_sid_vector.sh" > "$codec_output_dir/sid_vectors.ndjson"
 
 bitvec_output_dir="$output_dir/bitvec"
 mkdir -p "$bitvec_output_dir"
