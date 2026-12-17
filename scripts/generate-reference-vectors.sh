@@ -133,6 +133,10 @@ mkdir -p "$gsm0503_output_dir"
 "$repository_root/reference/gsm0503/run_egprs_vector.sh" > "$gsm0503_output_dir/egprs_vectors.ndjson"
 "$repository_root/reference/gsm0503/run_rach_sch_vector.sh" > "$gsm0503_output_dir/rach_sch_vectors.ndjson"
 
+codec_output_dir="$output_dir/codec"
+mkdir -p "$codec_output_dir"
+"$repository_root/reference/codec/run_amr_vector.sh" > "$codec_output_dir/amr_vectors.ndjson"
+
 bitvec_output_dir="$output_dir/bitvec"
 mkdir -p "$bitvec_output_dir"
 "$repository_root/reference/bitvec/run_bitvec_vector.sh" > "$bitvec_output_dir/bitvec_vectors.json"
