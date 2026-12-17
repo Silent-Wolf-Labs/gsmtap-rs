@@ -32,6 +32,7 @@ compatibility tests.
 | PRBS | [`prbs/`](prbs/README.md) | `tests/vectors/prbs/` | `osmo_prbs_*` |
 | GSM 05.02 | [`gsm0502/`](gsm0502/README.md) | `tests/vectors/gsm0502/` | `gsm0502_*`, `GSM_TDMA_FN_*`, `GSM_NBITS_*` |
 | GSM 05.03 channel coding | [`gsm0503/`](gsm0503/README.md) | `tests/vectors/gsm0503/` | `gsm0503_xcch_*`, `gsm0503_tch_fr_*` (FR, EFR and FACCH/F) with `gsm0503_tch_burst_*`, `gsm0503_tch_hr_*` (HR and FACCH/H), `gsm0503_pdtch_encode` and `_decode` (CS-1 to CS-4), `gsm0503_tch_afs_*` (AMR and FACCH/F), `gsm0503_tch_ahs_*` (AMR and FACCH/H), the CSD `gsm0503_tch_fr144_*`, `_fr96_*`, `_fr48_*`, `_hr48_*`, `_fr24_*` and `_hr24_*` with `gsm0503_tch_f96_interleave` and `_deinterleave`, `gsm0503_detect_afs_dtx_frame2`, `gsm0503_detect_ahs_dtx_frame2`, `gsm0503_amr_dtx_frame_name`, `gsm0503_rach_ext_encode`, `gsm0503_rach_decode_ber`, `gsm0503_rach_ext_decode_ber`, `gsm0503_sch_*`, the 45 `gsm0503_*` convolutional codes, the `gsm0503_parity` CRC descriptors, `gsm610_bitorder`, `gsm660_bitorder`, `gsm620_unvoiced_bitorder`, `gsm620_voiced_bitorder` |
+| Speech codecs | [`codec/`](codec/README.md) | `tests/vectors/codec/` | The AMR helpers of `gsm690.c`: `osmo_amr_s_to_d`, `osmo_amr_d_to_s`, `osmo_amr_param_to_sbits`, `osmo_amr_sbits_to_param`, `osmo_amr_rtp_enc`, `osmo_amr_rtp_dec`, `osmo_amr_type_name`, `osmo_amr_is_speech`, the `gsm690_*_bitorder` tables, `gsm690_bitlength`, `osmo_amr_sbits_per_mode`, `osmo_amr_params_per_mode`, `osmo_amr_dhf_*` |
 | gsm_utils | [`gsm_utils/`](gsm_utils/README.md) | `tests/vectors/gsm_utils/` | Bands, power, ARFCNs, `gsm_time`, RFN, TLLI, classmark and RACH helpers; `gsm_7bit_*`, `gsm_septet_*`, `gsm_get_octet_len` |
 | IP addresses as text | [`sockaddr_str/`](sockaddr_str/README.md) | `tests/vectors/sockaddr_str/` | `osmo_sockaddr_str_*`, `osmo_ip_str_type` |
 | String ringbuffers | [`strrb/`](strrb/README.md) | `tests/vectors/strrb/` | `osmo_strrb_*` |
@@ -82,14 +83,14 @@ directory and rejects `LIBOSMOCORE_ROOT` values that point elsewhere.
 
 ## Two kinds of runner
 
-**Library runners** (gsmtap, bcd, hexparse, bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0503, tlv,
+**Library runners** (gsmtap, bcd, hexparse, bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0503, codec, tlv,
 bitvec, msgb, prim, crc, network) run `make` in the checkout's `src/core` and link
 the harness against that library with an rpath; gsm0502, gsm_utils, a5, comp128, auth, gea, kdf, gsm23236, gsm48, gsm48_ie and tlv also build and link
 `src/gsm`, kasumi, tuak and gsm23003 build `src/isdn` and `src/gsm` and link `src/gsm`'s internal
 `libgsmint.a` archive, osmo-auc-gen builds `src/isdn` and `src/gsm` and compiles the checkout's
-`utils/osmo-auc-gen.c` against them, and gsm0503 also builds `src/codec`, `src/gsm` and `src/coding`. All except
+`utils/osmo-auc-gen.c` against them, gsm0503 also builds `src/codec`, `src/gsm` and `src/coding`, and codec builds and links `src/codec`. All except
 gsmtap first check SHA-256 hashes of the C sources and headers they exercise. The
-bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0503, tlv, bitvec, msgb, prim, crc and network runners
+bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0503, codec, tlv, bitvec, msgb, prim, crc and network runners
 also replace `LD_LIBRARY_PATH` and clear
 `LD_PRELOAD` at run time. Their fixtures are JSON, NDJSON or TSV.
 
