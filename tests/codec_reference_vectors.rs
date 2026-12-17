@@ -27,3 +27,18 @@ fn sid_fixture_has_the_recorded_c_observations() {
 fn sid_fixture_rejects_corruption() {
     codec_sid_fixture::check_corruptions(SID_FIXTURE);
 }
+
+#[path = "support/codec_ecu_fixture.rs"]
+mod codec_ecu_fixture;
+
+const ECU_FIXTURE: &str = include_str!("vectors/codec/ecu_vectors.ndjson");
+
+#[test]
+fn ecu_fixture_has_the_recorded_c_observations() {
+    codec_ecu_fixture::validate(ECU_FIXTURE);
+}
+
+#[test]
+fn ecu_fixture_rejects_corruption() {
+    codec_ecu_fixture::check_corruptions(ECU_FIXTURE);
+}
