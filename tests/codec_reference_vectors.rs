@@ -12,3 +12,18 @@ fn amr_fixture_has_the_recorded_c_observations() {
 fn amr_fixture_rejects_corruption() {
     codec_amr_fixture::check_corruptions(AMR_FIXTURE);
 }
+
+#[path = "support/codec_sid_fixture.rs"]
+mod codec_sid_fixture;
+
+const SID_FIXTURE: &str = include_str!("vectors/codec/sid_vectors.ndjson");
+
+#[test]
+fn sid_fixture_has_the_recorded_c_observations() {
+    codec_sid_fixture::validate(SID_FIXTURE);
+}
+
+#[test]
+fn sid_fixture_rejects_corruption() {
+    codec_sid_fixture::check_corruptions(SID_FIXTURE);
+}
