@@ -2,11 +2,14 @@
 mod cell_id_fixture;
 #[path = "support/gsm0808_channel_fixture.rs"]
 mod channel_fixture;
+#[path = "support/gsm0808_message_fixture.rs"]
+mod message_fixture;
 #[path = "support/gsm0808_protocol_fixture.rs"]
 mod protocol_fixture;
 
 const CELL_ID: &str = include_str!("vectors/gsm0808/cell_id_vectors.ndjson");
 const CHANNEL: &str = include_str!("vectors/gsm0808/channel_vectors.ndjson");
+const MESSAGE: &str = include_str!("vectors/gsm0808/message_vectors.ndjson");
 const PROTOCOL: &str = include_str!("vectors/gsm0808/protocol_vectors.ndjson");
 
 #[test]
@@ -40,4 +43,15 @@ fn channel_fixture_has_the_recorded_c_observations() {
 #[test]
 fn channel_fixture_rejects_corruption() {
     channel_fixture::check_corruptions(CHANNEL);
+}
+
+#[test]
+fn message_fixture_has_the_recorded_c_observations() {
+    let total: usize = message_fixture::SECTIONS.iter().map(|(_, n, _)| n).sum();
+    assert_eq!(message_fixture::validate(MESSAGE).len(), total);
+}
+
+#[test]
+fn message_fixture_rejects_corruption() {
+    message_fixture::check_corruptions(MESSAGE);
 }

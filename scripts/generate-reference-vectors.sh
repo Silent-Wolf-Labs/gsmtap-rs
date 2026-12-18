@@ -121,6 +121,7 @@ mkdir -p "$gsm0808_output_dir"
 "$repository_root/reference/gsm0808/run_protocol_vector.sh" > "$gsm0808_output_dir/protocol_vectors.ndjson"
 "$repository_root/reference/gsm0808/run_cell_id_vector.sh" > "$gsm0808_output_dir/cell_id_vectors.ndjson"
 "$repository_root/reference/gsm0808/run_channel_vector.sh" > "$gsm0808_output_dir/channel_vectors.ndjson"
+"$repository_root/reference/gsm0808/run_message_vector.sh" > "$gsm0808_output_dir/message_vectors.ndjson"
 
 tlv_output_dir="$output_dir/tlv"
 mkdir -p "$tlv_output_dir"

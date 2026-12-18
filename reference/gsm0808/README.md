@@ -146,6 +146,54 @@ service with allowed rates, and algorithms that aren't 1 to 8.
   static buffer with its old text, not their own. `osmo_gcr_dump()` returns the old text if
   there is no reference.
 
+## Connection messages
+
+`message_vector.c` covers the builders of the messages about a connection, and of DTAP. Each
+section is for one builder, except where the simpler variant of a builder must give the same
+octets: the harness then calls both and fails if they differ. A record has the arguments,
+`-` for a null pointer, the offsets of the L3 and L4 headers, and the message, or `-` for a
+null pointer. An argument that is a struct is the value of the element that C's own encoder
+makes of it, or `!` for one that can't be encoded: a codec of unknown type, or LCLS with a
+network ID that's too short. The sections are:
+
+- `complete_layer3`, with layer 3 messages of up to 300 octets;
+- `reset`, `reset_ack`, `clear_complete` and `classmark_request`, which have no arguments;
+- `clear_request`, `clear_command_old` for `gsm0808_create_clear_command()`, `clear_command`
+  for `gsm0808_create_clear_command2()`, and `cipher_reject`, each with every octet as a
+  cause, `cipher_reject_ext`, and `sapi_reject` with every link;
+- `cipher_command` and `cipher_complete`, the latter with every algorithm and with layer 3
+  messages of up to 260 octets;
+- `classmark_update` with lengths of 0 and up;
+- `lcls_control`, `lcls_control_ack` and `lcls_notification`, also with unknown values;
+- `assignment_request` with every set of optional elements for speech, data and signalling,
+  `assignment_complete` with every set, and `assignment_failure` with every cause;
+- `paging` and `common_id`, also with IMSIs that aren't valid, and `paging_old` for the
+  deprecated `gsm0808_create_paging()`;
+- `dtap` and `dtap_prepend` with every link, and up to 281 octets.
+
+C has room for 512 octets. `msgb_put()` aborts for more, as `OSMO_ASSERT()` does for an IMSI
+over 32 characters, so there is no record of those.
+
+### Recorded C behavior
+
+- **Long messages:** the length octet of the BSSAP header wraps past 255 octets. Builders
+  that take a layer 3 message also cut it to what its own wrapped length says.
+- **CIPHER MODE COMPLETE:** has the whole layer 3 message, if it's over two octets long.
+  TS 48.008 3.1.14.1 asks for its octets from the third. The L4 header is at the end of that
+  element.
+- **CLEAR COMMAND:** `gsm0808_create_clear_command()` sets the L3 header after the BSSAP
+  header, the others at it.
+- **LCLS-NOTIFICATION:** a break request comes with the status, though 3.2.1.93 allows one of
+  them. A status of 0xff, not available, is sent, also in an LCLS-CONNECT-CONTROL-ACK.
+- **Deprecated paging:** all LACs but the first are wrong.
+- **IMSIs:** `gsm0808_create_paging2()` sends any, with 0 for what isn't a hex digit and up to
+  16 digits. `gsm0808_create_common_id()` returns NULL for most that aren't valid, but cuts
+  one of over 15 digits to 15.
+- **Unchecked values:** classmarks of any length, causes of one octet with the extension
+  bit, and A5/4 without a Kc128 are sent.
+- **Broken LCLS:** an ASSIGNMENT REQUEST has the tag and unset length that the LCLS encoder
+  leaves for a network ID that's too short.
+
 ## Provenance
 
 Each runner checks the hashes of the sources, headers and upstream tests it lists. Each was
@@ -167,6 +215,9 @@ channel type, encryption and AMR tests and compares their output with `gsm0808_t
 the same way. It records upstream's channel types and AMR configurations with the source
 `upstream`.
 
+The message harness includes `gsm0808_test.c` whole too, runs its 24 tests of these builders
+and compares their output with `gsm0808_test.ok`.
+
 ## Fixtures
 
 `tests/vectors/gsm0808/protocol_vectors.ndjson` starts with a metadata line, followed by one
@@ -176,7 +227,9 @@ failed decodes left their outputs alone.
 
 `tests/vectors/gsm0808/cell_id_vectors.ndjson` has the same form, and
 `tests/support/gsm0808_cell_id_fixture.rs` checks it in the same way. So does
-`tests/support/gsm0808_channel_fixture.rs` for `tests/vectors/gsm0808/channel_vectors.ndjson`.
+`tests/support/gsm0808_channel_fixture.rs` for `tests/vectors/gsm0808/channel_vectors.ndjson`,
+and `tests/support/gsm0808_message_fixture.rs` for
+`tests/vectors/gsm0808/message_vectors.ndjson`, with the header of every message.
 
 ## Checking
 
@@ -184,4 +237,5 @@ failed decodes left their outputs alone.
 ./reference/gsm0808/run_protocol_vector.sh | cmp - tests/vectors/gsm0808/protocol_vectors.ndjson
 ./reference/gsm0808/run_cell_id_vector.sh | cmp - tests/vectors/gsm0808/cell_id_vectors.ndjson
 ./reference/gsm0808/run_channel_vector.sh | cmp - tests/vectors/gsm0808/channel_vectors.ndjson
+./reference/gsm0808/run_message_vector.sh | cmp - tests/vectors/gsm0808/message_vectors.ndjson
 ```
