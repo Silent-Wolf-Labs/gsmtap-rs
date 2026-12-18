@@ -49,6 +49,7 @@ compatibility tests.
 | 3GPP TS 23.236 NRIs | [`gsm23236/`](gsm23236/README.md) | `tests/vectors/gsm23236/` | `osmo_nri_v_*`, `osmo_tmsi_nri_v_*`, `osmo_nri_range_*`, `osmo_nri_ranges_add`, `osmo_nri_ranges_del`, `osmo_nri_ranges_vty_*`, `osmo_nri_ranges_to_str_*` |
 | 3GPP TS 24.008 identity encodings | [`gsm48/`](gsm48/README.md) | `tests/vectors/gsm48/` | `osmo_plmn_to_bcd`, `osmo_plmn_from_bcd`, `gsm48_*_lai*`, `osmo_routing_area_id_*`, `gsm48_*_ra*`, `osmo_rai_name*`, `osmo_mobile_identity_*`, `gsm48_generate_mid*`, `gsm48_mi_to_string`, `osmo_mi_name*`, `gsm48_mi_type_name` |
 | 3GPP TS 24.008 BCD numbers | [`gsm48_ie/`](gsm48_ie/README.md) | `tests/vectors/gsm48_ie/` | `gsm48_encode_bcd_number`, `gsm48_decode_bcd_number2`, `gsm48_decode_bcd_number` |
+| BSSMAP protocol | [`gsm0808/`](gsm0808/README.md) | `tests/vectors/gsm0808/` | `gsm0808_att_tlvdef`, `gsm0808_*_name`, `gsm0808_enc_cause`, `gsm0808_get_cause`, `gsm0808_diagnostics_*_location_str`, `osmo_enc_gcr`, `osmo_dec_gcr`, `osmo_gcr_eq` |
 | TLV | [`tlv/`](tlv/README.md) | `tests/vectors/tlv/` | `tlv_*`, `osmo_tlvp_*`, `osmo_shift_*`, `osmo_tlv_prot_*`, `msgb_*` TLV helpers |
 | Bit vectors | [`bitvec/`](bitvec/README.md) | `tests/vectors/bitvec/` | `bitvec_*` |
 | Message buffers | [`msgb/`](msgb/README.md) | `tests/vectors/msgb/` | `msgb_*` |
@@ -83,14 +84,14 @@ directory and rejects `LIBOSMOCORE_ROOT` values that point elsewhere.
 
 ## Two kinds of runner
 
-**Library runners** (gsmtap, bcd, hexparse, bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0503, codec, tlv,
+**Library runners** (gsmtap, bcd, hexparse, bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0808, gsm0503, codec, tlv,
 bitvec, msgb, prim, crc, network) run `make` in the checkout's `src/core` and link
-the harness against that library with an rpath; gsm0502, gsm_utils, a5, comp128, auth, gea, kdf, gsm23236, gsm48, gsm48_ie and tlv also build and link
+the harness against that library with an rpath; gsm0502, gsm_utils, a5, comp128, auth, gea, kdf, gsm23236, gsm48, gsm48_ie, gsm0808 and tlv also build and link
 `src/gsm`, kasumi, tuak and gsm23003 build `src/isdn` and `src/gsm` and link `src/gsm`'s internal
 `libgsmint.a` archive, osmo-auc-gen builds `src/isdn` and `src/gsm` and compiles the checkout's
 `utils/osmo-auc-gen.c` against them, gsm0503 also builds `src/codec`, `src/gsm` and `src/coding`, and codec builds and links `src/codec`. All except
 gsmtap first check SHA-256 hashes of the C sources and headers they exercise. The
-bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0503, codec, tlv, bitvec, msgb, prim, crc and network runners
+bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0808, gsm0503, codec, tlv, bitvec, msgb, prim, crc and network runners
 also replace `LD_LIBRARY_PATH` and clear
 `LD_PRELOAD` at run time. Their fixtures are JSON, NDJSON or TSV.
 
