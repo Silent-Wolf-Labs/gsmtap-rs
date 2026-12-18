@@ -116,6 +116,10 @@ gsm48_ie_output_dir="$output_dir/gsm48_ie"
 mkdir -p "$gsm48_ie_output_dir"
 "$repository_root/reference/gsm48_ie/run_gsm48_ie_vector.sh" > "$gsm48_ie_output_dir/gsm48_ie_vectors.ndjson"
 
+gsm0808_output_dir="$output_dir/gsm0808"
+mkdir -p "$gsm0808_output_dir"
+"$repository_root/reference/gsm0808/run_protocol_vector.sh" > "$gsm0808_output_dir/protocol_vectors.ndjson"
+
 tlv_output_dir="$output_dir/tlv"
 mkdir -p "$tlv_output_dir"
 "$repository_root/reference/tlv/run_tlv_vector.sh" > "$tlv_output_dir/tlv_vectors.ndjson"
