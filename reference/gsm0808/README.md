@@ -194,6 +194,43 @@ over 32 characters, so there is no record of those.
 - **Broken LCLS:** an ASSIGNMENT REQUEST has the tag and unset length that the LCLS encoder
   leaves for a network ID that's too short.
 
+## Handover messages
+
+`handover_vector.c` covers the builders of the handover messages. Records are as for the
+connection messages, whose helpers it shares through `message_records.h`. Cell identifiers,
+the channel type and the encryption information are the values that C's encoders give. The
+Old BSS to New BSS Information is four arguments: whether the struct is there, its three
+flags, its Current Channel Type 2 and its PLMN. The sections are:
+
+- `handover_required`, with every cause, kind of cell and set of optional elements, and lists
+  of up to 127 LACs;
+- `handover_required_reject`, with every cause;
+- `handover_request`, with no optional element, each one, every two and all of them, every
+  algorithm, kind of cell and length of the classmarks, and IMSIs that aren't valid;
+- `handover_request_ack` for `gsm0808_create_handover_request_ack2()`, with every set of
+  optional elements, and `handover_request_ack_old` for
+  `gsm0808_create_handover_request_ack()`;
+- `handover_command`, with layer 3 messages and information of up to 260 octets;
+- `handover_detect` and `handover_succeeded`, which have no arguments;
+- `handover_complete`, `handover_failure` and `handover_performed`, with every set of optional
+  elements, and every cause for the last two.
+
+There is no record with `more_items` unset and a field that needs it, which C's documentation
+rules out, or with a classmark longer than its array.
+
+### Recorded C behavior
+
+- **RR Cause:** HANDOVER COMPLETE and HANDOVER FAILURE have it with a length octet, against
+  TS 48.008 3.2.2.22 and C's definition table. ASSIGNMENT COMPLETE has it without.
+- **Classmark 1:** HANDOVER REQUEST has it with a length octet, against 3.2.2.30 and the table.
+- **Chosen channel:** `gsm0808_create_handover_complete()` and
+  `gsm0808_create_handover_request_ack()` drop it.
+- **Long messages:** wrap as the connection messages do. HANDOVER COMMAND cuts information of
+  over 255 octets.
+- **Missing elements:** HANDOVER REQUEST without a classmark and HANDOVER REQUEST ACKNOWLEDGE
+  without a layer 3 message are sent, though these are mandatory.
+- **IMSIs, classmarks, LCLS status and A5/4:** unchecked, as in the connection messages.
+
 ## Provenance
 
 Each runner checks the hashes of the sources, headers and upstream tests it lists. Each was
@@ -216,7 +253,8 @@ the same way. It records upstream's channel types and AMR configurations with th
 `upstream`.
 
 The message harness includes `gsm0808_test.c` whole too, runs its 24 tests of these builders
-and compares their output with `gsm0808_test.ok`.
+and compares their output with `gsm0808_test.ok`. Upstream has no tests of the handover
+builders.
 
 ## Fixtures
 
@@ -229,7 +267,8 @@ failed decodes left their outputs alone.
 `tests/support/gsm0808_cell_id_fixture.rs` checks it in the same way. So does
 `tests/support/gsm0808_channel_fixture.rs` for `tests/vectors/gsm0808/channel_vectors.ndjson`,
 and `tests/support/gsm0808_message_fixture.rs` for
-`tests/vectors/gsm0808/message_vectors.ndjson`, with the header of every message.
+`tests/vectors/gsm0808/message_vectors.ndjson` and
+`tests/vectors/gsm0808/handover_vectors.ndjson`, with the header of every message.
 
 ## Checking
 
@@ -238,4 +277,5 @@ and `tests/support/gsm0808_message_fixture.rs` for
 ./reference/gsm0808/run_cell_id_vector.sh | cmp - tests/vectors/gsm0808/cell_id_vectors.ndjson
 ./reference/gsm0808/run_channel_vector.sh | cmp - tests/vectors/gsm0808/channel_vectors.ndjson
 ./reference/gsm0808/run_message_vector.sh | cmp - tests/vectors/gsm0808/message_vectors.ndjson
+./reference/gsm0808/run_handover_vector.sh | cmp - tests/vectors/gsm0808/handover_vectors.ndjson
 ```

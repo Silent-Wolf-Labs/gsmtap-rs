@@ -9,6 +9,7 @@ mod protocol_fixture;
 
 const CELL_ID: &str = include_str!("vectors/gsm0808/cell_id_vectors.ndjson");
 const CHANNEL: &str = include_str!("vectors/gsm0808/channel_vectors.ndjson");
+const HANDOVER: &str = include_str!("vectors/gsm0808/handover_vectors.ndjson");
 const MESSAGE: &str = include_str!("vectors/gsm0808/message_vectors.ndjson");
 const PROTOCOL: &str = include_str!("vectors/gsm0808/protocol_vectors.ndjson");
 
@@ -46,12 +47,18 @@ fn channel_fixture_rejects_corruption() {
 }
 
 #[test]
-fn message_fixture_has_the_recorded_c_observations() {
-    let total: usize = message_fixture::SECTIONS.iter().map(|(_, n, _)| n).sum();
-    assert_eq!(message_fixture::validate(MESSAGE).len(), total);
+fn message_fixtures_have_the_recorded_c_observations() {
+    for (fixture, text) in [
+        (message_fixture::MESSAGES, MESSAGE),
+        (message_fixture::HANDOVER, HANDOVER),
+    ] {
+        let total: usize = fixture.sections.iter().map(|(_, n, _)| n).sum();
+        assert_eq!(fixture.validate(text).len(), total);
+    }
 }
 
 #[test]
-fn message_fixture_rejects_corruption() {
-    message_fixture::check_corruptions(MESSAGE);
+fn message_fixtures_reject_corruption() {
+    message_fixture::MESSAGES.check_corruptions(MESSAGE);
+    message_fixture::HANDOVER.check_corruptions(HANDOVER);
 }
