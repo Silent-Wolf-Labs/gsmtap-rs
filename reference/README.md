@@ -51,6 +51,7 @@ compatibility tests.
 | 3GPP TS 24.008 BCD numbers | [`gsm48_ie/`](gsm48_ie/README.md) | `tests/vectors/gsm48_ie/` | `gsm48_encode_bcd_number`, `gsm48_decode_bcd_number2`, `gsm48_decode_bcd_number` |
 | BSSMAP protocol | [`gsm0808/`](gsm0808/README.md) | `tests/vectors/gsm0808/` | `gsm0808_att_tlvdef`, `gsm0808_*_name`, `gsm0808_enc_cause`, `gsm0808_get_cause`, `gsm0808_diagnostics_*_location_str`, `osmo_enc_gcr`, `osmo_dec_gcr`, `osmo_gcr_eq` |
 | BSSMAP cell identifiers | [`gsm0808/`](gsm0808/README.md) | `tests/vectors/gsm0808/` | `gsm0808_enc_cell_id*`, `gsm0808_dec_cell_id*`, `gsm0808_decode_cell_id_u`, `gsm0808_msgb_put_cell_id_u`, `gsm0808_cell_id_*`, `gsm0808_cell_ids_match` |
+| BSSMAP channel elements | [`gsm0808/`](gsm0808/README.md) | `tests/vectors/gsm0808/` | `gsm0808_*_speech_codec*`, `gsm0808_*_channel_type*`, `gsm0808_*_aoip_trasp_addr`, `gsm0808_*_encrypt_info`, `gsm0808_*_kc128`, `gsm0808_*_lcls`, `gsm0808_dec_osmux_cid`, `gsm0808_dec_call_id`, `gsm0808_amr_*`, `gsm0808_sc_cfg_from_gsm48_mr_cfg`, `gsm48_mr_cfg_from_gsm0808_sc_cfg`, `osmo_lcls_dump*`, `osmo_gcr_dump*` |
 | TLV | [`tlv/`](tlv/README.md) | `tests/vectors/tlv/` | `tlv_*`, `osmo_tlvp_*`, `osmo_shift_*`, `osmo_tlv_prot_*`, `msgb_*` TLV helpers |
 | Bit vectors | [`bitvec/`](bitvec/README.md) | `tests/vectors/bitvec/` | `bitvec_*` |
 | Message buffers | [`msgb/`](msgb/README.md) | `tests/vectors/msgb/` | `msgb_*` |

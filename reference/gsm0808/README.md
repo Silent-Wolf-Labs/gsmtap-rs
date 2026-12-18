@@ -94,6 +94,58 @@ no record of that.
 - **From a CGI:** a SAI gets SAC 0 and a CGI-PS RAC 0.
 - **CGI-PS:** elements hold the CGI without the RAC.
 
+## Channel elements
+
+`channel_vector.c` covers the elements of TS 48.008 that describe a channel. A codec is its
+FI, PI, PT and TF flags, type and configuration in decimal with dots between them. The
+sections are:
+
+- `rate_code` for the data rate constants of the Channel Type;
+- `addr_encode` and `addr_decode` for `gsm0808_enc_aoip_trasp_addr()`, also with too little
+  room, and `gsm0808_dec_aoip_trasp_addr()`;
+- `osmux_decode`, `kc128_encode`, `kc128_decode` and `call_id_decode`;
+- `codec_encode`, `codec_decode`, `codec_list_encode` and `codec_list_decode` for
+  `gsm0808_enc_speech_codec2()`, `gsm0808_dec_speech_codec()` and their list variants, up to
+  and past 255 octets;
+- `channel_encode`, `channel_decode` and `channel_name` for `gsm0808_enc_channel_type()`,
+  `gsm0808_dec_channel_type()` and `gsm0808_channel_type_name()`;
+- `speech_map` for `gsm0808_chan_type_to_speech_codec()` and
+  `gsm0808_speech_codec_from_chan_type()` of every octet;
+- `amr_modes` and `amr_mode_name` for the AMR tables;
+- `amr_to_cfg` for `gsm0808_sc_cfg_from_gsm48_mr_cfg()` on every set of modes at both rates,
+  and `amr_from_cfg` for `gsm48_mr_cfg_from_gsm0808_sc_cfg()` on every low octet and every
+  high octet. The harness fails unless all 65,536 configurations give what their low octet
+  gives;
+- `encrypt_encode` and `encrypt_decode` for `gsm0808_enc_encrypt_info()` and
+  `gsm0808_dec_encrypt_info()`;
+- `lcls_encode` and `lcls_decode` for `gsm0808_enc_lcls()` and `gsm0808_dec_lcls()`, and
+  `lcls_dump` and `gcr_dump` for the variants of `osmo_lcls_dump()` and `osmo_gcr_dump()`.
+  Each dump starts with another text in C's static buffer.
+
+Messages and structs hold `0x55` before each call, so a record shows what C wrote, also where
+it failed. There is no record of calls for which `OSMO_ASSERT()` aborts: an address that
+isn't IPv4 or IPv6, an unknown channel indicator, over 9 speech versions, a transparent
+service with allowed rates, and algorithms that aren't 1 to 8.
+
+### Recorded C behavior
+
+- **Data rates:** `GSM0808_DATA_RATE_NON_TRANSP_14k5` is 0x14. TS 48.008 3.2.2.11 has 0x18.
+- **Channel Type:** the asymmetry preference is read from bits 2 and 1, not 7 and 6. Nine
+  speech versions that all say another follows give a count of 10. Over 11 octets give
+  `-EINVAL`. The third octet of a signalling channel isn't counted.
+- **Codecs:** on an error the encoders leave a part of the element in the message. Empty
+  lists are encoded and decoded.
+- **AMR:** modes give every one of S8 to S10, S12 and S14 that has one of them, not only
+  those that have no others. In the other direction S8 to S15 are ignored, so any of them
+  alone gives `-EINVAL`. S1 includes 12.2 kbit/s, which half rate doesn't have.
+- **Encryption:** an element without algorithms, or with a key of any length, is encoded. The
+  decoder refuses it.
+- **LCLS:** spare bits count as part of the configuration and control. A Global Call
+  Reference that can't be encoded leaves its tag and an unset length in the message.
+- **Dumps:** `osmo_lcls_dump_buf()`, `osmo_lcls_dump_c()` and `osmo_gcr_dump_buf()` return the
+  static buffer with its old text, not their own. `osmo_gcr_dump()` returns the old text if
+  there is no reference.
+
 ## Provenance
 
 Each runner checks the hashes of the sources, headers and upstream tests it lists. Each was
@@ -110,6 +162,11 @@ identifier tests there and fails unless their output matches `gsm0808_test.ok` b
 byte. It records upstream's matching and conversion tables and its capture from an MSC with
 the source `upstream`.
 
+The channel harness also includes `gsm0808_test.c` whole, runs its LCLS, address, codec,
+channel type, encryption and AMR tests and compares their output with `gsm0808_test.ok` in
+the same way. It records upstream's channel types and AMR configurations with the source
+`upstream`.
+
 ## Fixtures
 
 `tests/vectors/gsm0808/protocol_vectors.ndjson` starts with a metadata line, followed by one
@@ -118,11 +175,13 @@ fingerprint of the file and checks the sections, fields, provenance, result code
 failed decodes left their outputs alone.
 
 `tests/vectors/gsm0808/cell_id_vectors.ndjson` has the same form, and
-`tests/support/gsm0808_cell_id_fixture.rs` checks it in the same way.
+`tests/support/gsm0808_cell_id_fixture.rs` checks it in the same way. So does
+`tests/support/gsm0808_channel_fixture.rs` for `tests/vectors/gsm0808/channel_vectors.ndjson`.
 
 ## Checking
 
 ```bash
 ./reference/gsm0808/run_protocol_vector.sh | cmp - tests/vectors/gsm0808/protocol_vectors.ndjson
 ./reference/gsm0808/run_cell_id_vector.sh | cmp - tests/vectors/gsm0808/cell_id_vectors.ndjson
+./reference/gsm0808/run_channel_vector.sh | cmp - tests/vectors/gsm0808/channel_vectors.ndjson
 ```
