@@ -11,6 +11,7 @@ const CELL_ID: &str = include_str!("vectors/gsm0808/cell_id_vectors.ndjson");
 const CHANNEL: &str = include_str!("vectors/gsm0808/channel_vectors.ndjson");
 const GROUP_CALL: &str = include_str!("vectors/gsm0808/group_call_vectors.ndjson");
 const HANDOVER: &str = include_str!("vectors/gsm0808/handover_vectors.ndjson");
+const LOCATION: &str = include_str!("vectors/gsm0808/location_vectors.ndjson");
 const MESSAGE: &str = include_str!("vectors/gsm0808/message_vectors.ndjson");
 const PROTOCOL: &str = include_str!("vectors/gsm0808/protocol_vectors.ndjson");
 
@@ -53,6 +54,7 @@ fn message_fixtures_have_the_recorded_c_observations() {
         (message_fixture::MESSAGES, MESSAGE),
         (message_fixture::HANDOVER, HANDOVER),
         (message_fixture::GROUP_CALL, GROUP_CALL),
+        (message_fixture::LOCATION, LOCATION),
     ] {
         let total: usize = fixture.sections.iter().map(|(_, n, _)| n).sum();
         assert_eq!(fixture.validate(text).len(), total);
@@ -64,4 +66,5 @@ fn message_fixtures_reject_corruption() {
     message_fixture::MESSAGES.check_corruptions(MESSAGE);
     message_fixture::HANDOVER.check_corruptions(HANDOVER);
     message_fixture::GROUP_CALL.check_corruptions(GROUP_CALL);
+    message_fixture::LOCATION.check_corruptions(LOCATION);
 }
