@@ -273,6 +273,39 @@ libosmogsm doesn't export, or of lengths over the arrays in C's structs.
   and codes, spare bits and short application data are sent as they are.
 - **Long messages:** wrap as the connection messages do.
 
+## Location services
+
+`location_vector.c` covers the PERFORM LOCATION messages, the Location Type and LCS Cause that
+BSSMAP shares with BSSMAP-LE (3GPP TS 49.031), and geographical areas (3GPP TS 23.032).
+Coordinates are in micro-degrees and uncertainties in millimeters. The sections are:
+
+- `lat_enc`, `lat_dec`, `lon_enc` and `lon_dec`, near 0 and both ends and in steps between,
+  and the encoders also out of range;
+- `unc_enc` with every step and the values next to it, and `unc_dec` of every octet;
+- `gad_read` for `osmo_gad_raw_read()`, with every type at 1 to 20 octets, polygons of every
+  number of points, and spare bits, and `gad_write` for `osmo_gad_raw_write()` with every
+  first octet;
+- `gad_enc`, and `gad_dec` with every first octet and every uncertainty code;
+- `gad_name` and `gad_text`;
+- `location_type_encode` and `location_type_dec`, and `lcs_cause_encode` and `lcs_cause_dec`,
+  which have what a decoder wrote also when it fails;
+- `location_request`, also with identities that aren't IMSIs or aren't valid,
+  `location_response` and `location_abort`.
+
+There is no record of `gsm0808_enc_lcs_cause()`, `osmo_gad_raw_to_str_buf()` or
+`osmo_gad_raw_to_str_c()`, which libosmogsm doesn't export.
+
+### Recorded C behavior
+
+- **Poles:** 90 degrees north has the code 0, and south 0x800000, as the equator.
+- **Western longitudes:** are rounded toward 0, so most have the next code to the east.
+- **High accuracy ellipses:** have 16 octets, with an altitude the specification doesn't have.
+- **Spare bits and additional octets:** a set spare bit of the uncertainty code, and any octet after
+  an area, Location Type or LCS Cause, are refused with -22.
+- **Location Type:** what was read stays after an error, and the GANSS methods are refused.
+- **Unchecked arguments:** identities that aren't IMSIs and diagnostics of causes other than 5
+  are left out, and reserved location types are sent.
+
 ## Provenance
 
 Each runner checks the hashes of the sources, headers and upstream tests it lists. Each was
@@ -295,8 +328,9 @@ the same way. It records upstream's channel types and AMR configurations with th
 `upstream`.
 
 The message harness includes `gsm0808_test.c` whole too, runs its 24 tests of these builders
-and compares their output with `gsm0808_test.ok`. Upstream has no tests of the handover
-and group call builders, and of the group call elements only one of the MSISDN encoder.
+and compares their output with `gsm0808_test.ok`. Upstream has no tests of the handover,
+group call and location builders, and of the group call elements only one of the MSISDN
+encoder. The location harness fails unless the area of `gad_test` encodes as it does there.
 
 ## Fixtures
 
@@ -310,8 +344,9 @@ failed decodes left their outputs alone.
 `tests/support/gsm0808_channel_fixture.rs` for `tests/vectors/gsm0808/channel_vectors.ndjson`,
 and `tests/support/gsm0808_message_fixture.rs` for
 `tests/vectors/gsm0808/message_vectors.ndjson`,
-`tests/vectors/gsm0808/handover_vectors.ndjson` and
-`tests/vectors/gsm0808/group_call_vectors.ndjson`, with the header of every message.
+`tests/vectors/gsm0808/handover_vectors.ndjson`,
+`tests/vectors/gsm0808/group_call_vectors.ndjson` and
+`tests/vectors/gsm0808/location_vectors.ndjson`, with the header of every message.
 
 ## Checking
 
@@ -322,4 +357,5 @@ and `tests/support/gsm0808_message_fixture.rs` for
 ./reference/gsm0808/run_message_vector.sh | cmp - tests/vectors/gsm0808/message_vectors.ndjson
 ./reference/gsm0808/run_handover_vector.sh | cmp - tests/vectors/gsm0808/handover_vectors.ndjson
 ./reference/gsm0808/run_group_call_vector.sh | cmp - tests/vectors/gsm0808/group_call_vectors.ndjson
+./reference/gsm0808/run_location_vector.sh | cmp - tests/vectors/gsm0808/location_vectors.ndjson
 ```
