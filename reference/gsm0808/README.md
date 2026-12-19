@@ -231,6 +231,48 @@ rules out, or with a classmark longer than its array.
   without a layer 3 message are sent, though these are mandatory.
 - **IMSIs, classmarks, LCLS status and A5/4:** unchecked, as in the connection messages.
 
+## Group calls
+
+`group_call_vector.c` covers voice group and broadcast calls: the encoders and decoders of
+their elements, and the builders of their messages. Messages are recorded as for handovers.
+An encoder's record has its result and what it appended, and a decoder's the value it was
+given, its result and what it read. `fields` has a struct's members in the order of the
+declaration, with spare bits last. The sections are:
+
+- `callref_encode`, `callref_decode`, and the same for `priority`, `flags`, `data_identity`
+  and `requirement`, with every value of an octet, and every length up to a few over the
+  right one;
+- `talker_encode` with every number of bits from 0 to 136, and `talker_decode` with every
+  first octet and up to 21 octets;
+- `msisdn_encode`, also with numbers that aren't valid, and `msisdn_decode`, where `before` is
+  the octet before the value;
+- `setup`, `setup_ack` and `setup_refuse`;
+- `assign_req`, with no optional element, each one, every two and all of them, and every kind
+  of cell and list segment, `assign_res`, and `assign_fail`, whose `pools_present` is the flag
+  of its list;
+- `uplink_request`, also with mobile identities that aren't valid, `uplink_request_ack`,
+  `uplink_request_cnf`, `uplink_app_data`, `uplink_release_ind`, `uplink_reject_cmd`,
+  `uplink_release_cmd` and `uplink_seized_cmd`;
+- `additional_info`, `area_cell_info`, `assign_stat`, `sms` and `notification_data`.
+
+There is no record of `gsm0808_create_vgcs_queuing_ind()`, which no header declares and
+libosmogsm doesn't export, or of lengths over the arrays in C's structs.
+
+### Recorded C behavior
+
+- **Message types:** `gsm0808_create_vgcs_vbs_area_cell_info()` sends that of a VGCS/VBS
+  ASSIGNMENT REQUEST. `gsm0808_create_vgcs_sms()` sends none, and the identifier of a cell
+  status for the SMS.
+- **Circuit Pool List:** there if the Circuit Pool is, whatever `cpl_present` says.
+- **Mobile Identity:** without its identifier and length in an UPLINK REQUEST.
+- **List segments:** have a list's identifier and length inside, as in `segment_encode`.
+- **MSISDN:** `gsm0808_dec_msisdn()` reads as many octets as the one before its argument says.
+- **Additional octets:** refused with -22 in a group call reference, priority, feature flags
+  and a talker identity, but not in a data identity.
+- **Unchecked arguments:** an MSISDN that can't be encoded is left out of NOTIFICATION DATA,
+  and codes, spare bits and short application data are sent as they are.
+- **Long messages:** wrap as the connection messages do.
+
 ## Provenance
 
 Each runner checks the hashes of the sources, headers and upstream tests it lists. Each was
@@ -254,7 +296,7 @@ the same way. It records upstream's channel types and AMR configurations with th
 
 The message harness includes `gsm0808_test.c` whole too, runs its 24 tests of these builders
 and compares their output with `gsm0808_test.ok`. Upstream has no tests of the handover
-builders.
+and group call builders, and of the group call elements only one of the MSISDN encoder.
 
 ## Fixtures
 
@@ -267,8 +309,9 @@ failed decodes left their outputs alone.
 `tests/support/gsm0808_cell_id_fixture.rs` checks it in the same way. So does
 `tests/support/gsm0808_channel_fixture.rs` for `tests/vectors/gsm0808/channel_vectors.ndjson`,
 and `tests/support/gsm0808_message_fixture.rs` for
-`tests/vectors/gsm0808/message_vectors.ndjson` and
-`tests/vectors/gsm0808/handover_vectors.ndjson`, with the header of every message.
+`tests/vectors/gsm0808/message_vectors.ndjson`,
+`tests/vectors/gsm0808/handover_vectors.ndjson` and
+`tests/vectors/gsm0808/group_call_vectors.ndjson`, with the header of every message.
 
 ## Checking
 
@@ -278,4 +321,5 @@ and `tests/support/gsm0808_message_fixture.rs` for
 ./reference/gsm0808/run_channel_vector.sh | cmp - tests/vectors/gsm0808/channel_vectors.ndjson
 ./reference/gsm0808/run_message_vector.sh | cmp - tests/vectors/gsm0808/message_vectors.ndjson
 ./reference/gsm0808/run_handover_vector.sh | cmp - tests/vectors/gsm0808/handover_vectors.ndjson
+./reference/gsm0808/run_group_call_vector.sh | cmp - tests/vectors/gsm0808/group_call_vectors.ndjson
 ```
