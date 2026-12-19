@@ -133,6 +133,7 @@ static void address_arg(const struct sockaddr_storage *ss)
 	element_arg("address", msg, gsm0808_enc_aoip_trasp_addr(msg, ss));
 }
 
+__attribute__((unused))
 static void plmn_arg(const char *key, const struct osmo_plmn_id *plmn)
 {
 	if (plmn)
