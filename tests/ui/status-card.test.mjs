@@ -26,6 +26,20 @@ test('saves a listener address without changing the current mode', async () => {
   expect(onListenChange).toHaveBeenCalledWith('10.200.0.10:4729');
 });
 
+test('shows when receiving has stopped and lets the user save the address to restart it', async () => {
+  const node = document.createElement('div');
+  const onListenChange = jest.fn(async () => {});
+  renderStatusCard(node, { ...status('listen'), receiveState: 'listening' }, { onListenChange });
+  expect(node.querySelector('.receive-stopped').textContent).toBe('');
+  renderStatusCard(node, { ...status('listen'), receiveState: 'stopped' }, { onListenChange });
+  expect(node.querySelector('.receive-stopped').textContent).toContain('Not receiving packets');
+  node.querySelector('.listen-address-save').click();
+  await Promise.resolve();
+  expect(onListenChange).toHaveBeenCalledWith('127.0.0.1:4729');
+  renderStatusCard(node, { ...status('listen'), receiveState: 'listening' }, { onListenChange });
+  expect(node.querySelector('.receive-stopped').textContent).toBe('');
+});
+
 test('requires an address before activating relay from listen mode', async () => {
   const node = document.createElement('div');
   const onModeChange = jest.fn(async () => {});

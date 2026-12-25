@@ -55,6 +55,11 @@ impl PipelineHandle {
         }
     }
 
+    /// Whether both tasks still run. They only end by themselves after an error.
+    fn is_running(&self) -> bool {
+        !self.intake.is_finished() && !self.processing.is_finished()
+    }
+
     async fn stop(self) -> Result<(), io::Error> {
         let _ = self.shutdown.send(());
         let intake = self
@@ -85,6 +90,29 @@ struct RuntimeState {
     listen_address: std::net::SocketAddr,
     receiver: Option<Arc<UdpSocket>>,
     pipeline: Option<PipelineHandle>,
+}
+
+impl RuntimeState {
+    fn receive_state(&self) -> ReceiveState {
+        match &self.pipeline {
+            Some(pipeline) if pipeline.is_running() => ReceiveState::Listening,
+            _ => ReceiveState::Stopped,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReceiveState {
+    Listening,
+    Stopped,
+}
+
+pub struct RuntimeStatus {
+    pub mode: Mode,
+    pub forward: Option<String>,
+    pub listen_address: std::net::SocketAddr,
+    pub receive_state: ReceiveState,
 }
 
 struct RuntimeInner {
@@ -182,6 +210,18 @@ impl RuntimeHandle {
         }))
     }
 
+    /// The current state, after any change in progress has finished.
+    pub async fn status(&self) -> RuntimeStatus {
+        let _transition = self.0.transition.lock().await;
+        let state = self.0.state.lock().await;
+        RuntimeStatus {
+            mode: state.mode,
+            forward: state.forward.clone(),
+            listen_address: state.listen_address,
+            receive_state: state.receive_state(),
+        }
+    }
+
     pub async fn mode(&self) -> Mode {
         self.0.state.lock().await.mode
     }
@@ -201,10 +241,12 @@ impl RuntimeHandle {
             .and_then(|socket| socket.local_addr().ok())
     }
 
+    #[cfg(test)]
     pub async fn listen_address(&self) -> std::net::SocketAddr {
         self.0.state.lock().await.listen_address
     }
 
+    /// Moves the listener. Requesting the current address restarts a stopped one.
     pub async fn change_listen_address(
         &self,
         requested_address: std::net::SocketAddr,
@@ -217,7 +259,9 @@ impl RuntimeHandle {
         let _transition = self.0.transition.lock().await;
         let (mode, forward, previous_address, previous_pipeline, previous_receiver) = {
             let mut state = self.0.state.lock().await;
-            if state.listen_address == requested_address {
+            if state.listen_address == requested_address
+                && state.receive_state() == ReceiveState::Listening
+            {
                 return Ok(requested_address);
             }
             (
@@ -231,6 +275,7 @@ impl RuntimeHandle {
 
         if let Some(pipeline) = previous_pipeline
             && let Err(error) = pipeline.stop().await
+            && requested_address != previous_address
         {
             self.restore_listener(previous_address, mode, forward, previous_receiver)
                 .await;
@@ -409,6 +454,32 @@ mod tests {
             "{error}"
         );
         assert_eq!(runtime.listen_address().await, listener);
+        assert_receives(&runtime, Mode::Relay).await;
+    }
+
+    #[tokio::test]
+    async fn requesting_the_current_address_restarts_a_stopped_listener() {
+        let runtime = runtime_with_dead_intake().await;
+        let listener = runtime.listen_address().await;
+        tokio::time::timeout(Duration::from_secs(1), async {
+            while runtime.status().await.receive_state != ReceiveState::Stopped {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the status does not report the dead listener");
+
+        assert_eq!(
+            runtime.change_listen_address(listener).await.unwrap(),
+            listener
+        );
+        let status = runtime.status().await;
+        assert_eq!(status.receive_state, ReceiveState::Listening);
+        assert_eq!(status.mode, Mode::Relay);
+        assert_receives(&runtime, Mode::Relay).await;
+
+        // A running listener keeps its packets and tasks.
+        runtime.change_listen_address(listener).await.unwrap();
         assert_receives(&runtime, Mode::Relay).await;
     }
 }

@@ -6,6 +6,7 @@ export default {
     'static/app.js',
     'static/components/**/*.js',
     'static/controllers/**/*.js',
+    'static/models/**/*.js',
     'static/services/**/*.js',
     '!static/components/package.json',
   ],

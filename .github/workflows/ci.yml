@@ -40,6 +40,8 @@ jobs:
       # rustup installs the toolchain pinned in rust-toolchain.toml.
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@cargo-deny
+      # Preinstalled on GitHub's Ubuntu runners.
+      - run: shellcheck $(git ls-files '*.sh') .githooks/pre-commit
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
