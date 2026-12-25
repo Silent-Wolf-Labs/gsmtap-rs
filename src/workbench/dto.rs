@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::gsmtap::GsmtapPacket;
+use crate::gsmtap::{GsmtapPacket, parse};
 
 use super::config::Mode;
 
@@ -114,13 +114,17 @@ pub struct ForwardPacketsResponse {
     pub results: Vec<PacketForwardResult>,
 }
 
-pub fn from_decoded(
+/// Parses a datagram into a record that keeps either its fields or the parse error.
+pub fn record_from_bytes(
     direction: &'static str,
     mode: Mode,
     peer: String,
     raw: &[u8],
-    packet: &GsmtapPacket<'_>,
 ) -> PacketRecord {
+    let (decoded, parse_error) = match parse(raw) {
+        Ok(packet) => (Some(decoded_from_packet(&packet)), None),
+        Err(error) => (None, Some(error.to_string())),
+    };
     PacketRecord {
         id: 0,
         direction,
@@ -130,34 +134,8 @@ pub fn from_decoded(
         peer,
         destination: None,
         raw_hex: hex(raw),
-        decoded: Some(decoded_from_packet(packet)),
-        parse_error: None,
-        forward_status: None,
-        modified: false,
-        original_raw_hex: None,
-        final_raw_hex: None,
-        reference_case: None,
-    }
-}
-
-pub fn from_error(
-    direction: &'static str,
-    mode: Mode,
-    peer: String,
-    raw: &[u8],
-    error: String,
-) -> PacketRecord {
-    PacketRecord {
-        id: 0,
-        direction,
-        mode,
-        timestamp_ms: now_ms(),
-        source_address: Some(peer.clone()),
-        peer,
-        destination: None,
-        raw_hex: hex(raw),
-        decoded: None,
-        parse_error: Some(error),
+        decoded,
+        parse_error,
         forward_status: None,
         modified: false,
         original_raw_hex: None,
@@ -191,7 +169,7 @@ pub fn parse_hex(input: &str) -> Result<Vec<u8>, String> {
         .collect()
 }
 
-fn now_ms() -> u128 {
+pub fn now_ms() -> u128 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()

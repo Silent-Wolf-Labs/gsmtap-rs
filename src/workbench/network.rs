@@ -9,31 +9,12 @@ use super::{
     assets,
     capture::CaptureControl,
     config::{Config, Mode},
-    dto::{from_decoded, from_error},
+    dto::{now_ms, record_from_bytes},
     history::PacketStore,
     runtime::RuntimeHandle,
 };
-use crate::gsmtap::parse;
 
 const MAX_UDP_DATAGRAM_SIZE: usize = 65_535;
-#[cfg(test)]
-const DEFAULT_INGRESS_CAPACITY: usize = 1_024;
-
-#[cfg(test)]
-pub fn build_router(config: Config, store: Arc<PacketStore>, sender: Arc<UdpSocket>) -> Router {
-    build_router_with_capture(config, store, sender, CaptureControl::default())
-}
-
-#[cfg(test)]
-pub fn build_router_with_capture(
-    config: Config,
-    store: Arc<PacketStore>,
-    sender: Arc<UdpSocket>,
-    capture: CaptureControl,
-) -> Router {
-    let runtime = RuntimeHandle::detached(config.clone(), store.clone(), capture.clone());
-    build_router_with_runtime(config, store, sender, capture, runtime)
-}
 
 pub fn build_router_with_runtime(
     config: Config,
@@ -134,85 +115,6 @@ async fn shutdown_signal() {
     }
 }
 
-/// Runs the canonical UDP intake and inspection pipeline without the HTTP server.
-///
-/// This is retained for embedding and integration tests; unlike the historical
-/// implementation, it shares the same bounded ingress queue and worker as `run`.
-#[doc(hidden)]
-#[cfg(test)]
-pub async fn receive_loop(
-    socket: UdpSocket,
-    store: Arc<PacketStore>,
-    mode: Mode,
-    forward: Option<String>,
-    sender: Arc<UdpSocket>,
-) -> Result<(), std::io::Error> {
-    receive_loop_with_capture(
-        socket,
-        store,
-        mode,
-        forward,
-        sender,
-        CaptureControl::default(),
-    )
-    .await
-}
-
-#[doc(hidden)]
-#[cfg(test)]
-pub async fn receive_loop_with_capture(
-    socket: UdpSocket,
-    store: Arc<PacketStore>,
-    mode: Mode,
-    forward: Option<String>,
-    _sender: Arc<UdpSocket>,
-    capture: CaptureControl,
-) -> Result<(), std::io::Error> {
-    let (ingress_tx, ingress_rx) = mpsc::channel(DEFAULT_INGRESS_CAPACITY);
-    let (shutdown, _) = broadcast::channel(1);
-    tokio::select! {
-        result = udp_receiver_until(Arc::new(socket), ingress_tx, store.clone(), capture, shutdown.subscribe()) => result,
-        result = inspection_worker_until(ingress_rx, store, mode, forward, None, shutdown.subscribe()) => result,
-    }
-}
-
-#[doc(hidden)]
-#[cfg(test)]
-pub async fn receive_loop_gated(
-    socket: UdpSocket,
-    store: Arc<PacketStore>,
-    mode: Mode,
-    _sender: Arc<UdpSocket>,
-    capture: CaptureControl,
-    gate: Arc<tokio::sync::Notify>,
-) -> Result<(), std::io::Error> {
-    let (ingress_tx, ingress_rx) = mpsc::channel(DEFAULT_INGRESS_CAPACITY);
-    let (shutdown, _) = broadcast::channel(1);
-    tokio::select! {
-        result = udp_receiver_until(Arc::new(socket), ingress_tx, store.clone(), capture, shutdown.subscribe()) => result,
-        result = inspection_worker_until(ingress_rx, store, mode, None, Some(gate), shutdown.subscribe()) => result,
-    }
-}
-
-#[doc(hidden)]
-#[cfg(test)]
-pub async fn receive_loop_gated_with_capacity(
-    socket: UdpSocket,
-    store: Arc<PacketStore>,
-    mode: Mode,
-    forward: Option<String>,
-    capture: CaptureControl,
-    gate: Arc<tokio::sync::Notify>,
-    capacity: usize,
-) -> Result<(), std::io::Error> {
-    let (ingress_tx, ingress_rx) = mpsc::channel(capacity);
-    let (shutdown, _) = broadcast::channel(1);
-    tokio::select! {
-        result = udp_receiver_until(Arc::new(socket), ingress_tx, store.clone(), capture, shutdown.subscribe()) => result,
-        result = inspection_worker_until(ingress_rx, store, mode, forward, Some(gate), shutdown.subscribe()) => result,
-    }
-}
-
 pub(crate) struct ReceivedDatagram {
     bytes: Vec<u8>,
     peer: SocketAddr,
@@ -257,7 +159,6 @@ pub(crate) async fn inspection_worker_until(
     store: Arc<PacketStore>,
     mode: Mode,
     destination: Option<String>,
-    gate: Option<Arc<tokio::sync::Notify>>,
     mut shutdown: broadcast::Receiver<()>,
 ) -> Result<(), std::io::Error> {
     loop {
@@ -268,9 +169,6 @@ pub(crate) async fn inspection_worker_until(
                 None => return Ok(()),
             },
         };
-        if let Some(gate) = &gate {
-            gate.notified().await;
-        }
         inspect_datagram(datagram, &store, mode, destination.as_deref()).await;
     }
 }
@@ -282,19 +180,10 @@ async fn inspect_datagram(
     destination: Option<&str>,
 ) {
     let bytes = &datagram.bytes;
-    let mut record = match parse(bytes) {
-        Ok(packet) => from_decoded("RX", mode, datagram.peer.to_string(), bytes, &packet),
-        Err(error) => {
-            store.counters().parse_failed();
-            from_error(
-                "RX",
-                mode,
-                datagram.peer.to_string(),
-                bytes,
-                error.to_string(),
-            )
-        }
-    };
+    let mut record = record_from_bytes("RX", mode, datagram.peer.to_string(), bytes);
+    if record.parse_error.is_some() {
+        store.counters().parse_failed();
+    }
     record.timestamp_ms = datagram.timestamp_ms;
     record.destination = destination.map(String::from);
     record.reference_case = store.references().case(bytes).map(String::from);
@@ -304,11 +193,4 @@ async fn inspect_datagram(
     if datagram.capture_enabled {
         store.record(record).await;
     }
-}
-
-fn now_ms() -> u128 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis()
 }

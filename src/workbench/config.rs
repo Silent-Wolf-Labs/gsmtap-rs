@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 use clap::{Parser, ValueEnum};
 
+use super::forward;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
@@ -55,40 +57,12 @@ impl Config {
         history_capacity: usize,
         ingress_capacity: usize,
     ) -> Result<Self, String> {
-        Self::build(
-            mode,
-            gsmtap_listen,
-            gsmtap_forward,
-            http_listen,
-            history_capacity,
-            ingress_capacity,
-        )
-    }
-
-    fn build(
-        mode: Mode,
-        gsmtap_listen: SocketAddr,
-        gsmtap_forward: Option<String>,
-        http_listen: SocketAddr,
-        history_capacity: usize,
-        ingress_capacity: usize,
-    ) -> Result<Self, String> {
         if !gsmtap_listen.is_ipv4() || !http_listen.is_ipv4() {
             return Err("the workbench currently supports IPv4 listen addresses only".into());
         }
-        let gsmtap_forward = gsmtap_forward.map(|value| value.trim().to_owned());
-        if matches!(mode, Mode::Relay | Mode::Modify)
-            && gsmtap_forward.as_deref().is_none_or(str::is_empty)
-        {
-            return Err(format!("--gsmtap-forward is required in {:?} mode", mode));
-        }
-        if let Some(destination) = gsmtap_forward.as_deref()
-            && destination
-                .parse::<SocketAddr>()
-                .is_ok_and(|address| address.is_ipv6())
-        {
-            return Err("the workbench currently supports IPv4 forwarding only".into());
-        }
+        let gsmtap_forward = forward::normalize(gsmtap_forward);
+        forward::validate(mode, gsmtap_forward.as_deref())
+            .map_err(|error| format!("--gsmtap-forward: {error}"))?;
         Ok(Self {
             mode,
             gsmtap_listen,

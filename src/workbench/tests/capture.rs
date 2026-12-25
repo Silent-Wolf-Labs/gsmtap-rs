@@ -1,8 +1,10 @@
-use super::{config, socket, store, wait_for_records};
+use super::{
+    build_router_with_capture, config, receive_loop_with_capture, socket, store, wait_for_records,
+};
 use crate::workbench::{
     capture::CaptureControl,
     config::Mode,
-    network::{build_router_with_capture, receive_loop_gated, receive_loop_gated_with_capacity},
+    network::{inspection_worker_until, udp_receiver_until},
 };
 use axum::{
     body::Body,
@@ -11,8 +13,8 @@ use axum::{
 use http_body_util::BodyExt;
 use std::sync::Arc;
 use tokio::{
-    sync::Notify,
-    time::{Duration, sleep, timeout},
+    sync::{broadcast, mpsc},
+    time::{Duration, timeout},
 };
 use tower::ServiceExt;
 
@@ -27,13 +29,12 @@ async fn paused_capture_counts_traffic_without_history_or_sse() {
     let control = CaptureControl::default();
     control.set_paused(true);
     let mut events = store.subscribe();
-    let task = tokio::spawn(receive_loop_gated(
+    let task = tokio::spawn(receive_loop_with_capture(
         receiver,
         store.clone(),
         Mode::Listen,
-        Arc::new(socket().await),
+        None,
         control,
-        Arc::new(Notify::new()),
     ));
     source.send_to(&PACKET, receiver_addr).await.unwrap();
     timeout(Duration::from_secs(1), async {
@@ -62,15 +63,12 @@ async fn paused_relay_does_not_forward_and_counts_skipped() {
     let store = store();
     let control = CaptureControl::default();
     control.set_paused(true);
-    let gate = Arc::new(Notify::new());
-    let task = tokio::spawn(receive_loop_gated_with_capacity(
+    let task = tokio::spawn(receive_loop_with_capture(
         receiver,
         store.clone(),
         Mode::Relay,
         Some(target.local_addr().unwrap().to_string()),
         control,
-        gate.clone(),
-        8,
     ));
     source.send_to(&PACKET, receiver_addr).await.unwrap();
     timeout(Duration::from_secs(1), async {
@@ -80,7 +78,6 @@ async fn paused_relay_does_not_forward_and_counts_skipped() {
     })
     .await
     .unwrap();
-    gate.notify_one();
     let mut forwarded = [0u8; 64];
     assert!(
         timeout(Duration::from_millis(50), target.recv_from(&mut forwarded))
@@ -101,15 +98,15 @@ async fn paused_queue_drop_counts_both_skip_and_ingress_drop() {
     let store = store();
     let control = CaptureControl::default();
     control.set_paused(true);
-    let gate = Arc::new(Notify::new());
-    let task = tokio::spawn(receive_loop_gated_with_capacity(
-        receiver,
+    // Nothing reads the queue, so it holds the first packet and drops the rest.
+    let (ingress_tx, _ingress_rx) = mpsc::channel(1);
+    let (shutdown, _) = broadcast::channel(1);
+    let task = tokio::spawn(udp_receiver_until(
+        Arc::new(receiver),
+        ingress_tx,
         store.clone(),
-        Mode::Listen,
-        None,
         control,
-        gate,
-        1,
+        shutdown.subscribe(),
     ));
     for _ in 0..3 {
         source.send_to(&PACKET, receiver_addr).await.unwrap();
@@ -122,7 +119,7 @@ async fn paused_queue_drop_counts_both_skip_and_ingress_drop() {
     .await
     .unwrap();
     assert_eq!(store.counters().snapshot().capture_skipped, 3);
-    assert!(store.counters().snapshot().ingress_dropped >= 1);
+    assert_eq!(store.counters().snapshot().ingress_dropped, 2);
     task.abort();
 }
 
@@ -133,14 +130,14 @@ async fn receive_time_snapshot_wins_when_capture_resumes_before_processing() {
     let source = socket().await;
     let store = store();
     let control = CaptureControl::default();
-    let gate = Arc::new(Notify::new());
-    let task = tokio::spawn(receive_loop_gated(
-        receiver,
+    let (ingress_tx, ingress_rx) = mpsc::channel(8);
+    let (shutdown, _) = broadcast::channel(1);
+    let receiving = tokio::spawn(udp_receiver_until(
+        Arc::new(receiver),
+        ingress_tx,
         store.clone(),
-        Mode::Listen,
-        Arc::new(socket().await),
         control.clone(),
-        gate.clone(),
+        shutdown.subscribe(),
     ));
     control.set_paused(true);
     source.send_to(&PACKET, receiver_addr).await.unwrap();
@@ -152,14 +149,21 @@ async fn receive_time_snapshot_wins_when_capture_resumes_before_processing() {
     .await
     .unwrap();
     control.set_paused(false);
-    gate.notify_one();
-    sleep(Duration::from_millis(20)).await;
-    assert!(store.list().await.is_empty());
+    // Processing starts only now, with capture already resumed.
+    let processing = tokio::spawn(inspection_worker_until(
+        ingress_rx,
+        store.clone(),
+        Mode::Listen,
+        None,
+        shutdown.subscribe(),
+    ));
     source.send_to(&PACKET, receiver_addr).await.unwrap();
-    gate.notify_one();
+    // Packets are processed in order, so the first was skipped, not delayed.
     wait_for_records(&store, 1).await;
     assert_eq!(store.counters().snapshot().received, 2);
-    task.abort();
+    assert_eq!(store.list().await.len(), 1);
+    receiving.abort();
+    processing.abort();
 }
 
 #[tokio::test]
@@ -200,14 +204,12 @@ async fn capture_endpoint_is_idempotent_and_status_reflects_it() {
 async fn paused_capture_does_not_suppress_explicit_tx_records() {
     let target = socket().await;
     let store = store();
-    let decoded = crate::gsmtap::parse(&PACKET).unwrap();
     store
-        .record(crate::workbench::dto::from_decoded(
+        .record(crate::workbench::dto::record_from_bytes(
             "RX",
             Mode::Modify,
             "peer".into(),
             &PACKET,
-            &decoded,
         ))
         .await;
     let control = CaptureControl::default();

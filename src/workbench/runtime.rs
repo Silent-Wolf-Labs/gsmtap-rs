@@ -12,6 +12,7 @@ use tokio::{
 use super::{
     capture::CaptureControl,
     config::{Config, Mode},
+    forward,
     history::PacketStore,
     network::{inspection_worker_until, udp_receiver_until},
 };
@@ -45,7 +46,6 @@ impl PipelineHandle {
             store,
             mode,
             forward,
-            None,
             shutdown.subscribe(),
         ));
         Self {
@@ -71,50 +71,8 @@ impl PipelineHandle {
     }
 }
 
-pub(crate) trait PipelineFactory: Send + Sync {
-    fn preflight(&self, mode: Mode, forward: Option<&str>) -> Result<(), io::Error>;
-}
-
-struct DefaultPipelineFactory;
-
-impl PipelineFactory for DefaultPipelineFactory {
-    fn preflight(&self, mode: Mode, forward: Option<&str>) -> Result<(), io::Error> {
-        if matches!(mode, Mode::Relay | Mode::Modify) && forward.is_none_or(str::is_empty) {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                format!("a forward endpoint is required in {mode:?} mode"),
-            ));
-        }
-        if let Some(forward) = forward {
-            validate_forward_endpoint(forward)?;
-        }
-        Ok(())
-    }
-}
-
-fn validate_forward_endpoint(forward: &str) -> Result<(), io::Error> {
-    if let Ok(address) = forward.parse::<std::net::SocketAddr>() {
-        if address.is_ipv4() {
-            return Ok(());
-        }
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "the workbench currently supports IPv4 forwarding only",
-        ));
-    }
-    let Some((host, port)) = forward.rsplit_once(':') else {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "forward address must be an IPv4 address or hostname followed by a port",
-        ));
-    };
-    if host.is_empty() || port.parse::<u16>().is_err() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "forward address must be an IPv4 address or hostname followed by a port",
-        ));
-    }
-    Ok(())
+fn invalid_input(error: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, error)
 }
 
 fn join_error(error: tokio::task::JoinError) -> io::Error {
@@ -133,9 +91,26 @@ struct RuntimeInner {
     config: Config,
     store: Arc<PacketStore>,
     capture: CaptureControl,
-    pipeline_factory: Arc<dyn PipelineFactory>,
     state: Mutex<RuntimeState>,
     transition: Mutex<()>,
+}
+
+impl RuntimeInner {
+    fn start_pipeline(
+        &self,
+        mode: Mode,
+        forward: Option<String>,
+        receiver: Arc<UdpSocket>,
+    ) -> PipelineHandle {
+        PipelineHandle::start(
+            &self.config,
+            mode,
+            forward,
+            receiver,
+            self.store.clone(),
+            self.capture.clone(),
+        )
+    }
 }
 
 #[derive(Clone)]
@@ -147,18 +122,9 @@ impl RuntimeHandle {
         store: Arc<PacketStore>,
         capture: CaptureControl,
     ) -> Result<Self, io::Error> {
-        Self::start_with_factory(config, store, capture, Arc::new(DefaultPipelineFactory)).await
-    }
-
-    async fn start_with_factory(
-        config: Config,
-        store: Arc<PacketStore>,
-        capture: CaptureControl,
-        pipeline_factory: Arc<dyn PipelineFactory>,
-    ) -> Result<Self, io::Error> {
         let mode = config.mode;
         let forward = config.gsmtap_forward.clone();
-        pipeline_factory.preflight(mode, forward.as_deref())?;
+        forward::validate(mode, forward.as_deref()).map_err(invalid_input)?;
         let receiver = Arc::new(
             UdpSocket::bind(config.gsmtap_listen)
                 .await
@@ -185,7 +151,6 @@ impl RuntimeHandle {
             config,
             store,
             capture,
-            pipeline_factory,
             state: Mutex::new(RuntimeState {
                 mode,
                 forward,
@@ -198,16 +163,6 @@ impl RuntimeHandle {
     }
 
     #[cfg(test)]
-    pub(crate) async fn start_with_test_factory(
-        config: Config,
-        store: Arc<PacketStore>,
-        capture: CaptureControl,
-        pipeline_factory: Arc<dyn PipelineFactory>,
-    ) -> Result<Self, io::Error> {
-        Self::start_with_factory(config, store, capture, pipeline_factory).await
-    }
-
-    #[cfg(test)]
     pub fn detached(config: Config, store: Arc<PacketStore>, capture: CaptureControl) -> Self {
         let mode = config.mode;
         let forward = config.gsmtap_forward.clone();
@@ -216,7 +171,6 @@ impl RuntimeHandle {
             config,
             store,
             capture,
-            pipeline_factory: Arc::new(DefaultPipelineFactory),
             state: Mutex::new(RuntimeState {
                 mode,
                 forward,
@@ -256,8 +210,7 @@ impl RuntimeHandle {
         requested_address: std::net::SocketAddr,
     ) -> Result<std::net::SocketAddr, io::Error> {
         if !requested_address.is_ipv4() {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
+            return Err(invalid_input(
                 "the workbench currently supports IPv4 listen addresses only",
             ));
         }
@@ -289,14 +242,7 @@ impl RuntimeHandle {
             Ok(receiver) => {
                 let receiver = Arc::new(receiver);
                 let active_address = receiver.local_addr()?;
-                let pipeline = PipelineHandle::start(
-                    &self.0.config,
-                    mode,
-                    forward,
-                    receiver.clone(),
-                    self.0.store.clone(),
-                    self.0.capture.clone(),
-                );
+                let pipeline = self.0.start_pipeline(mode, forward, receiver.clone());
                 let mut state = self.0.state.lock().await;
                 state.listen_address = active_address;
                 state.receiver = Some(receiver);
@@ -321,39 +267,37 @@ impl RuntimeHandle {
             let state = self.0.state.lock().await;
             let forward = match mode {
                 Mode::Listen => None,
-                Mode::Relay | Mode::Modify => requested_forward
-                    .map(|value| value.trim().to_owned())
-                    .filter(|value| !value.is_empty())
-                    .or_else(|| state.forward.clone()),
+                Mode::Relay | Mode::Modify => {
+                    forward::normalize(requested_forward).or_else(|| state.forward.clone())
+                }
             };
             if state.mode == mode && state.forward == forward {
                 return Ok((mode, forward));
             }
             (state.mode, state.forward.clone(), forward)
         };
-        self.0
-            .pipeline_factory
-            .preflight(mode, forward.as_deref())?;
+        forward::validate(mode, forward.as_deref()).map_err(invalid_input)?;
 
-        let previous_pipeline = self.0.state.lock().await.pipeline.take();
+        let (listen_address, receiver, previous_pipeline) = {
+            let mut state = self.0.state.lock().await;
+            (
+                state.listen_address,
+                state.receiver.clone(),
+                state.pipeline.take(),
+            )
+        };
 
         if let Some(pipeline) = previous_pipeline
             && let Err(error) = pipeline.stop().await
         {
-            self.restore_pipeline(previous_mode, previous_forward).await;
+            self.restore_listener(listen_address, previous_mode, previous_forward, receiver)
+                .await;
             return Err(error);
         }
 
-        let receiver = self.0.state.lock().await.receiver.clone();
         let replacement = receiver.map(|receiver| {
-            PipelineHandle::start(
-                &self.0.config,
-                mode,
-                forward.clone(),
-                receiver.clone(),
-                self.0.store.clone(),
-                self.0.capture.clone(),
-            )
+            self.0
+                .start_pipeline(mode, forward.clone(), receiver.clone())
         });
         let mut state = self.0.state.lock().await;
         state.pipeline = replacement;
@@ -362,24 +306,6 @@ impl RuntimeHandle {
         drop(state);
         self.0.store.clear().await;
         Ok((mode, forward))
-    }
-
-    async fn restore_pipeline(&self, mode: Mode, forward: Option<String>) {
-        let receiver = self.0.state.lock().await.receiver.clone();
-        let pipeline = receiver.map(|receiver| {
-            PipelineHandle::start(
-                &self.0.config,
-                mode,
-                forward.clone(),
-                receiver.clone(),
-                self.0.store.clone(),
-                self.0.capture.clone(),
-            )
-        });
-        let mut state = self.0.state.lock().await;
-        state.pipeline = pipeline;
-        state.mode = mode;
-        state.forward = forward;
     }
 
     async fn restore_listener(
@@ -394,14 +320,8 @@ impl RuntimeHandle {
             None => UdpSocket::bind(listen_address).await.ok().map(Arc::new),
         };
         let pipeline = receiver.as_ref().map(|receiver| {
-            PipelineHandle::start(
-                &self.0.config,
-                mode,
-                forward.clone(),
-                receiver.clone(),
-                self.0.store.clone(),
-                self.0.capture.clone(),
-            )
+            self.0
+                .start_pipeline(mode, forward.clone(), receiver.clone())
         });
         let mut state = self.0.state.lock().await;
         state.listen_address = listen_address;
@@ -409,5 +329,86 @@ impl RuntimeHandle {
         state.pipeline = pipeline;
         state.mode = mode;
         state.forward = forward;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    const PACKET: [u8; 16] = [2, 4, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0];
+
+    /// A runtime in relay mode whose receive task has died.
+    async fn runtime_with_dead_intake() -> RuntimeHandle {
+        let config = Config::from_values(
+            Mode::Relay,
+            "127.0.0.1:0".parse().unwrap(),
+            Some("127.0.0.1:9000".into()),
+            "127.0.0.1:0".parse().unwrap(),
+            8,
+            16,
+        )
+        .unwrap();
+        let store = Arc::new(PacketStore::new(8));
+        let runtime = RuntimeHandle::start(config, store, CaptureControl::default())
+            .await
+            .unwrap();
+        let state = runtime.0.state.lock().await;
+        state.pipeline.as_ref().unwrap().intake.abort();
+        drop(state);
+        runtime
+    }
+
+    async fn assert_receives(runtime: &RuntimeHandle, mode: Mode) {
+        let store = &runtime.0.store;
+        let expected = store.list().await.len() + 1;
+        let source = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let listener = runtime.listen_address().await;
+        source.send_to(&PACKET, listener).await.unwrap();
+        tokio::time::timeout(Duration::from_secs(1), async {
+            while store.list().await.len() < expected {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("the runtime does not receive packets");
+        assert_eq!(store.list().await.last().unwrap().mode, mode);
+    }
+
+    #[tokio::test]
+    async fn failed_mode_change_restores_the_previous_mode() {
+        let runtime = runtime_with_dead_intake().await;
+        let listener = runtime.listen_address().await;
+
+        let error = runtime.change_mode(Mode::Listen, None).await.unwrap_err();
+        assert!(
+            error.to_string().contains("pipeline task failed"),
+            "{error}"
+        );
+        assert_eq!(runtime.mode().await, Mode::Relay);
+        assert_eq!(runtime.forward().await.as_deref(), Some("127.0.0.1:9000"));
+        assert_eq!(runtime.listen_address().await, listener);
+        assert_receives(&runtime, Mode::Relay).await;
+
+        runtime.change_mode(Mode::Listen, None).await.unwrap();
+        assert_receives(&runtime, Mode::Listen).await;
+    }
+
+    #[tokio::test]
+    async fn failed_listen_change_restores_the_previous_listener() {
+        let runtime = runtime_with_dead_intake().await;
+        let listener = runtime.listen_address().await;
+
+        let error = runtime
+            .change_listen_address("127.0.0.1:0".parse().unwrap())
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("pipeline task failed"),
+            "{error}"
+        );
+        assert_eq!(runtime.listen_address().await, listener);
+        assert_receives(&runtime, Mode::Relay).await;
     }
 }
