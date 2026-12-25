@@ -130,6 +130,10 @@ bsslap_output_dir="$output_dir/bsslap"
 mkdir -p "$bsslap_output_dir"
 "$repository_root/reference/bsslap/run_bsslap_vector.sh" > "$bsslap_output_dir/bsslap_vectors.ndjson"
 
+bssmap_le_output_dir="$output_dir/bssmap_le"
+mkdir -p "$bssmap_le_output_dir"
+"$repository_root/reference/bssmap_le/run_bssmap_le_vector.sh" > "$bssmap_le_output_dir/bssmap_le_vectors.ndjson"
+
 tlv_output_dir="$output_dir/tlv"
 mkdir -p "$tlv_output_dir"
 "$repository_root/reference/tlv/run_tlv_vector.sh" > "$tlv_output_dir/tlv_vectors.ndjson"
