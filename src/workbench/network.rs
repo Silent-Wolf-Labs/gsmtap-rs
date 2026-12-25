@@ -6,6 +6,7 @@ use tokio::sync::{broadcast, mpsc};
 
 use super::{
     api::{self, AppState},
+    assets,
     capture::CaptureControl,
     config::{Config, Mode},
     dto::{from_decoded, from_error},
@@ -49,110 +50,6 @@ pub fn build_router_with_runtime(
         runtime,
     };
     Router::new()
-        .route("/", get(api::index))
-        .route("/app.js", get(api::javascript))
-        .route(
-            "/controllers/app-controller.js",
-            get(api::app_controller_javascript),
-        )
-        .route(
-            "/controllers/packet-history-controller.js",
-            get(api::packet_history_controller_javascript),
-        )
-        .route(
-            "/components/packet/packet-history-view.js",
-            get(api::packet_history_view_javascript),
-        )
-        .route(
-            "/components/dialogs/clear-history-dialog.js",
-            get(api::clear_history_dialog_javascript),
-        )
-        .route(
-            "/components/panels/mode-panel.js",
-            get(api::mode_panel_javascript),
-        )
-        .route(
-            "/components/panels/listen-panel.js",
-            get(api::listen_panel_javascript),
-        )
-        .route(
-            "/components/panels/relay-panel.js",
-            get(api::relay_panel_javascript),
-        )
-        .route(
-            "/components/packet/packet-schema.js",
-            get(api::packet_schema_javascript),
-        )
-        .route("/models/packet-model.js", get(api::packet_model_javascript))
-        .route("/components/tooltip.js", get(api::tooltip_javascript))
-        .route("/styles/style.css", get(api::stylesheet))
-        .route("/styles/base.css", get(api::base_stylesheet))
-        .route("/styles/forms.css", get(api::forms_stylesheet))
-        .route("/styles/status-card.css", get(api::status_card_stylesheet))
-        .route("/styles/modify.css", get(api::modify_stylesheet))
-        .route(
-            "/styles/packet-table.css",
-            get(api::packet_table_stylesheet),
-        )
-        .route("/styles/pause-icon-32x32.png", get(api::pause_icon))
-        .route("/styles/play-icon-32x32.png", get(api::play_icon))
-        .route(
-            "/components/packet/packet-table.js",
-            get(api::packet_table_javascript),
-        )
-        .route(
-            "/components/packet/column-filter.js",
-            get(api::column_filter_javascript),
-        )
-        .route(
-            "/components/packet/select-filter.js",
-            get(api::select_filter_javascript),
-        )
-        .route(
-            "/components/packet/text-filter.js",
-            get(api::text_filter_javascript),
-        )
-        .route("/components/filters.js", get(api::filters_javascript))
-        .route(
-            "/components/select-control.js",
-            get(api::select_control_javascript),
-        )
-        .route("/services/api.js", get(api::api_javascript))
-        .route("/services/events.js", get(api::events_javascript))
-        .route("/components/cards/card.js", get(api::card_javascript))
-        .route(
-            "/components/cards/status-card.js",
-            get(api::status_card_javascript),
-        )
-        .route(
-            "/components/panels/modify-panel.js",
-            get(api::modify_panel_javascript),
-        )
-        .route("/models/modify-model.js", get(api::modify_model_javascript))
-        .route(
-            "/components/modify/modify-fields.js",
-            get(api::modify_fields_javascript),
-        )
-        .route(
-            "/components/modify/modify-form.js",
-            get(api::modify_form_javascript),
-        )
-        .route(
-            "/components/modify/modify-preview.js",
-            get(api::modify_preview_javascript),
-        )
-        .route(
-            "/components/modify/modify-state.js",
-            get(api::modify_state_javascript),
-        )
-        .route(
-            "/components/modify/modify-validation.js",
-            get(api::modify_validation_javascript),
-        )
-        .route(
-            "/services/modification-service.js",
-            get(api::modification_service_javascript),
-        )
         .route("/api/status", get(api::status))
         .route("/api/mode", axum::routing::put(api::change_mode))
         .route(
@@ -176,6 +73,7 @@ pub fn build_router_with_runtime(
             "/api/packets/{id}/modify-preview",
             axum::routing::post(api::modify_preview),
         )
+        .merge(assets::router())
         .with_state(state)
 }
 

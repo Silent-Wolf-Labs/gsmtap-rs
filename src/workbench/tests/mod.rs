@@ -29,6 +29,7 @@ fn store() -> Arc<PacketStore> {
 }
 
 mod api;
+mod assets;
 mod capture;
 mod config;
 mod forwarding;
