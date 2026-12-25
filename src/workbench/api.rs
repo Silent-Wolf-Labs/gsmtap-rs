@@ -23,7 +23,7 @@ use super::{
     },
     forward,
     history::{PacketStore, RuntimeStats},
-    runtime::RuntimeHandle,
+    runtime::{ReceiveState, RuntimeHandle},
 };
 
 /// A status and the message shown to the user.
@@ -45,7 +45,7 @@ pub struct StatusResponse {
     pub mode: Mode,
     pub gsmtap_forward: Option<String>,
     pub http_listen: String,
-    pub receive_state: &'static str,
+    pub receive_state: ReceiveState,
     pub capture_paused: bool,
     pub stats: RuntimeStats,
     pub conversion_tools: &'static [&'static str],
@@ -91,15 +91,13 @@ const DEFAULT_PACKET_LIMIT: usize = 500;
 const MAX_PACKET_LIMIT: usize = 1_000;
 
 pub async fn status(State(state): State<AppState>) -> Json<StatusResponse> {
-    let mode = state.runtime.mode().await;
-    let gsmtap_forward = state.runtime.forward().await;
-    let gsmtap_listen = state.runtime.listen_address().await;
+    let runtime = state.runtime.status().await;
     Json(StatusResponse {
-        gsmtap_listen: gsmtap_listen.to_string(),
-        mode,
-        gsmtap_forward,
+        gsmtap_listen: runtime.listen_address.to_string(),
+        mode: runtime.mode,
+        gsmtap_forward: runtime.forward,
         http_listen: state.config.http_listen.to_string(),
-        receive_state: "listening",
+        receive_state: runtime.receive_state,
         capture_paused: state.capture.is_paused(),
         stats: state.store.counters().snapshot(),
         conversion_tools: CONVERSION_TOOLS,

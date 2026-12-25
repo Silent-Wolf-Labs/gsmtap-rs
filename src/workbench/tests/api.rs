@@ -282,6 +282,8 @@ async fn status_reports_the_active_mode_and_endpoints() {
     assert_eq!(status["mode"], "modify");
     assert_eq!(status["gsmtapForward"], forward);
     assert_eq!(status["conversionTools"], serde_json::json!([]));
+    // This router has no listener.
+    assert_eq!(status["receiveState"], "stopped");
 }
 
 #[tokio::test]
@@ -322,6 +324,12 @@ async fn listen_api_rebinds_without_clearing_history_or_changing_mode() {
         .unwrap();
     let response = put_listen(router.clone(), &requested_listener.to_string()).await;
     assert_eq!(response.status(), StatusCode::OK);
+    let status = Request::get("/api/status").body(Body::empty()).unwrap();
+    let response = router.clone().oneshot(status).await.unwrap();
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let status: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(status["receiveState"], "listening");
+    assert_eq!(status["gsmtapListen"], requested_listener.to_string());
     let new_listener = runtime.listen_addr().await.unwrap();
     assert_ne!(new_listener, old_listener);
     assert_eq!(runtime.mode().await, Mode::Relay);

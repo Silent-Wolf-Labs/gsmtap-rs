@@ -138,6 +138,10 @@ restart. Enter an IPv4 `address:port` and select **Save**. The address must
 exist on a host network interface; the HTTP listener remains configured at
 startup.
 
+If receiving stops because of an error, the status card says so and `/api/status`
+reports a `receiveState` of `stopped` instead of `listening`. Select **Save** to
+start it again.
+
 ![Change the listen address](docs/listen_changeAddress_demo.gif)
 
 For mode-by-mode use cases, see

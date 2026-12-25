@@ -67,6 +67,7 @@ function createListenControl(state) {
   const input = document.createElement('input'); input.type = 'text'; input.className = 'listen-address'; input.placeholder = 'IPv4 address:port'; input.setAttribute('aria-label', 'Listen address');
   const save = document.createElement('button'); save.type = 'button'; save.className = 'listen-address-save'; save.textContent = 'Save';
   const error = document.createElement('p'); error.className = 'error listen-address-error'; error.setAttribute('role', 'status');
+  const stopped = document.createElement('p'); stopped.className = 'error receive-stopped'; stopped.setAttribute('role', 'status');
   save.addEventListener('click', async () => {
     const listenAddress = input.value.trim();
     if (!listenAddress) { error.textContent = 'Enter an IPv4 listen address in address:port format.'; return; }
@@ -75,8 +76,8 @@ function createListenControl(state) {
     catch (exception) { error.textContent = `Unable to change listen address: ${exception.message}`; }
     finally { state.listenInFlight = false; save.disabled = false; }
   });
-  wrapper.append(input, save, error);
-  return { wrapper, update() { if (document.activeElement !== input) input.value = state.status.gsmtapListen; save.disabled = state.listenInFlight; } };
+  wrapper.append(input, save, stopped, error);
+  return { wrapper, update() { if (document.activeElement !== input) input.value = state.status.gsmtapListen; stopped.textContent = state.status.receiveState === 'stopped' ? 'Not receiving packets. Select Save to start again.' : ''; save.disabled = state.listenInFlight; } };
 }
 
 function createModeControl(state, refreshForward) {
