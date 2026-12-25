@@ -126,7 +126,8 @@ target. Incoming traffic is never held while an operator edits a packet.
 The status card can change modes without restarting the application. Select
 **Workbench Mode**, choose **Relay** or **Modify**, enter a `host:port` forward
 target, and select the activation button. Switching back to Listen removes the
-active forward target. Packet history and capture state are preserved.
+active forward target. Changing the mode or forward target clears the packet
+history; the capture state is preserved.
 
 ![Switch from listen to relay mode](docs/switch_to_relay_mode_demo.gif)
 

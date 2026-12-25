@@ -1,5 +1,5 @@
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::{Mutex, broadcast};
 
 use super::dto::PacketRecord;
@@ -8,10 +8,15 @@ use super::reference::ReferenceVectors;
 const DEFAULT_MAX_HISTORY_BYTES: usize = 256 * 1024 * 1024;
 const MAX_EVENT_CAPACITY: usize = 1_024;
 
+/// Retained packets and their total size, kept under one lock so they agree.
+struct History {
+    packets: VecDeque<PacketRecord>,
+    bytes: usize,
+}
+
 pub struct PacketStore {
-    packets: Mutex<VecDeque<PacketRecord>>,
+    history: Mutex<History>,
     capacity: usize,
-    bytes: AtomicUsize,
     max_bytes: usize,
     events: broadcast::Sender<PacketRecord>,
     next_id: AtomicU64,
@@ -98,9 +103,11 @@ impl PacketStore {
     pub fn with_references(capacity: usize, references: ReferenceVectors) -> Self {
         let (events, _) = broadcast::channel(capacity.clamp(1, MAX_EVENT_CAPACITY));
         Self {
-            packets: Mutex::new(VecDeque::with_capacity(capacity.min(MAX_EVENT_CAPACITY))),
+            history: Mutex::new(History {
+                packets: VecDeque::with_capacity(capacity.min(MAX_EVENT_CAPACITY)),
+                bytes: 0,
+            }),
             capacity: capacity.max(1),
-            bytes: AtomicUsize::new(0),
             max_bytes: DEFAULT_MAX_HISTORY_BYTES,
             events,
             next_id: AtomicU64::new(1),
@@ -112,42 +119,41 @@ impl PacketStore {
     pub async fn record(&self, mut packet: PacketRecord) {
         packet.id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let packet_bytes = packet_memory_bytes(&packet);
-        let mut packets = self.packets.lock().await;
-        while packets.len() >= self.capacity
-            || (!packets.is_empty()
-                && self
-                    .bytes
-                    .load(Ordering::Relaxed)
-                    .saturating_add(packet_bytes)
-                    > self.max_bytes)
+        let mut history = self.history.lock().await;
+        while history.packets.len() >= self.capacity
+            || (!history.packets.is_empty()
+                && history.bytes.saturating_add(packet_bytes) > self.max_bytes)
         {
-            if let Some(evicted) = packets.pop_front() {
-                self.bytes
-                    .fetch_sub(packet_memory_bytes(&evicted), Ordering::Relaxed);
+            if let Some(evicted) = history.packets.pop_front() {
+                history.bytes -= packet_memory_bytes(&evicted);
             }
             self.counters.history_dropped();
         }
-        self.bytes.fetch_add(packet_bytes, Ordering::Relaxed);
-        packets.push_back(packet.clone());
-        drop(packets);
+        history.bytes += packet_bytes;
+        history.packets.push_back(packet.clone());
+        drop(history);
         let _ = self.events.send(packet);
     }
 
     pub async fn get(&self, id: u64) -> Option<PacketRecord> {
-        self.packets
+        self.history
             .lock()
             .await
+            .packets
             .iter()
             .find(|packet| packet.id == id)
             .cloned()
     }
 
     pub async fn update_forward_status(&self, id: u64, status: Option<String>) -> bool {
-        let mut packets = self.packets.lock().await;
+        let mut history = self.history.lock().await;
+        let History { packets, bytes } = &mut *history;
         if let Some(packet) = packets.iter_mut().find(|packet| packet.id == id) {
+            *bytes -= packet_memory_bytes(packet);
             packet.forward_status = status;
+            *bytes += packet_memory_bytes(packet);
             let packet = packet.clone();
-            drop(packets);
+            drop(history);
             let _ = self.events.send(packet);
             true
         } else {
@@ -157,18 +163,19 @@ impl PacketStore {
 
     #[cfg(test)]
     pub async fn list(&self) -> Vec<PacketRecord> {
-        self.packets.lock().await.iter().cloned().collect()
+        self.history.lock().await.packets.iter().cloned().collect()
     }
 
     pub async fn list_recent(&self, limit: usize) -> Vec<PacketRecord> {
-        let packets = self.packets.lock().await;
-        let start = packets.len().saturating_sub(limit);
-        packets.iter().skip(start).cloned().collect()
+        let history = self.history.lock().await;
+        let start = history.packets.len().saturating_sub(limit);
+        history.packets.iter().skip(start).cloned().collect()
     }
 
     pub async fn clear(&self) {
-        self.packets.lock().await.clear();
-        self.bytes.store(0, Ordering::Relaxed);
+        let mut history = self.history.lock().await;
+        history.packets.clear();
+        history.bytes = 0;
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<PacketRecord> {
