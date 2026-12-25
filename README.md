@@ -236,8 +236,8 @@ One GitHub Actions workflow, `.github/workflows/ci.yml`, runs three jobs on
 pushes to `main` and on pull requests:
 
 - `ui`: JavaScript syntax checks and the frontend tests.
-- `rust`: `cargo fmt`, `cargo clippy`, `cargo test` and `cargo deny check`,
-  which covers licenses, sources and RustSec advisories.
+- `rust`: ShellCheck, `cargo fmt`, `cargo clippy`, `cargo test` and
+  `cargo deny check`, which covers licenses, sources and RustSec advisories.
 - `container`: `scripts/integration.sh`, which builds both images and runs the
   listen, relay and modify traffic checks.
 
