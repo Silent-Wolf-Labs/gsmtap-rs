@@ -42,6 +42,10 @@ function displayValue(value, suffix = '') {
   return value == null ? '—' : `${value}${suffix}`;
 }
 
+function displayNamedValue(value, name) {
+  return name ? `${name} (${value})` : displayValue(value);
+}
+
 export function displayHeaderLength(decoded) {
   const words = decoded?.headerLengthWords;
   const bytes = decoded?.headerLengthBytes;
@@ -53,6 +57,7 @@ export function displayHeaderLength(decoded) {
 
 export function displayHeaderValue(decoded, name) {
   if (name === 'headerLengthWords') return displayHeaderLength(decoded);
+  if (name === 'messageType' || name === 'subtype') return displayNamedValue(decoded?.[name], decoded?.[`${name}Name`]);
   if (name === 'signalDbm') return displayValue(decoded?.[name], ' dBm');
   if (name === 'snrDb') return displayValue(decoded?.[name], ' dB');
   return displayValue(decoded?.[name]);

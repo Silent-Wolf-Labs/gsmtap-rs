@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::gsmtap::{GsmtapPacket, parse};
+use crate::gsmtap::{Channel, GsmtapPacket, MessageType, parse};
 
 use super::config::Mode;
 
@@ -32,12 +32,14 @@ pub struct DecodedPacket {
     pub header_length_words: u8,
     pub header_length_bytes: usize,
     pub message_type: u8,
+    pub message_type_name: Option<&'static str>,
     pub timeslot: u8,
     pub arfcn: u16,
     pub signal_dbm: i8,
     pub snr_db: i8,
     pub frame_number: u32,
     pub subtype: u8,
+    pub subtype_name: Option<String>,
     pub antenna_number: u8,
     pub sub_slot: u8,
     pub reserved: u8,
@@ -47,23 +49,32 @@ pub struct DecodedPacket {
 
 pub fn decoded_from_packet(packet: &GsmtapPacket<'_>) -> DecodedPacket {
     let h = packet.header();
+    let message_type = MessageType::from(h.message_type());
     DecodedPacket {
         version: h.version(),
         header_length_words: h.header_length_words(),
         header_length_bytes: h.header_length(),
         message_type: h.message_type(),
+        message_type_name: message_type.name(),
         timeslot: h.timeslot(),
         arfcn: h.arfcn(),
         signal_dbm: h.signal_dbm(),
         snr_db: h.snr_db(),
         frame_number: h.frame_number(),
         subtype: h.subtype(),
+        subtype_name: subtype_name(message_type, h.subtype()),
         antenna_number: h.antenna_number(),
         sub_slot: h.sub_slot(),
         reserved: h.reserved(),
         extension_hex: hex(packet.extension()),
         payload_hex: hex(packet.payload()),
     }
+}
+
+/// Names a subtype. Only Um subtypes are channels; others have no known names.
+fn subtype_name(message_type: MessageType, subtype: u8) -> Option<String> {
+    let channel = Channel::from(subtype);
+    (message_type == MessageType::UM && channel.name().is_some()).then(|| channel.to_string())
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -178,7 +189,19 @@ pub fn now_ms() -> u128 {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_hex;
+    use super::*;
+
+    #[test]
+    fn only_known_um_subtypes_are_named() {
+        let name = |message_type, subtype| subtype_name(message_type, subtype);
+        assert_eq!(name(MessageType::UM, 3).as_deref(), Some("RACH"));
+        assert_eq!(
+            name(MessageType::UM, 0x88).as_deref(),
+            Some("SDCCH/8 + ACCH")
+        );
+        assert_eq!(name(MessageType::UM, 200), None);
+        assert_eq!(name(MessageType::SIM, 3), None);
+    }
 
     #[test]
     fn parse_hex_accepts_spaced_and_compact_bytes() {

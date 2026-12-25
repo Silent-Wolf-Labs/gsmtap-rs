@@ -193,7 +193,9 @@ impl PacketStore {
 
 fn packet_memory_bytes(packet: &PacketRecord) -> usize {
     let decoded_bytes = packet.decoded.as_ref().map_or(0, |decoded| {
-        decoded.extension_hex.len() + decoded.payload_hex.len()
+        decoded.extension_hex.len()
+            + decoded.payload_hex.len()
+            + decoded.subtype_name.as_ref().map_or(0, String::len)
     });
     packet.raw_hex.len()
         + packet.peer.len()
