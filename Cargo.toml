@@ -48,3 +48,8 @@ flate2 = "1"
 http-body-util = "0.1"
 proptest = "1"
 tower = { version = "0.5", features = ["util"] }
+
+# The fixture tests parse large recordings and are slow without optimization.
+# Debug assertions and overflow checks stay on.
+[profile.test]
+opt-level = 1
