@@ -45,7 +45,9 @@ Build and run the workbench with:
 cargo run --bin gsmtap-workbench
 ```
 
-Open `http://localhost:8080`. Use the status card to change the GSMTAP listen
+Open `http://localhost:8080`. The workbench listens for GSMTAP on
+`127.0.0.1:4729`; to receive it from other hosts, pass `--gsmtap-listen` with an
+address of this host or `0.0.0.0:4729`. Use the status card to change the listen
 address, choose the operating mode, and set a forward target when Relay or
 Modify mode is active.
 
@@ -153,35 +155,20 @@ access controls.
 
 ### Local interactive demo
 
-To send continuous sample traffic to an isolated local address, create the
-dummy interface below, start the workbench, and run the traffic generator in a
-second terminal:
+Start the workbench, then send it continuous sample traffic from a second
+terminal:
 
 ```bash
-sudo ip link add gsmtap-demo type dummy
-sudo ip addr add 10.200.0.10/24 dev gsmtap-demo
-sudo ip link set gsmtap-demo up
 python3 tests/traffic/continuous.py
 ```
 
+The generator sends to `127.0.0.1:4729`, the workbench's default listen address.
+Stop it with `Ctrl-C`.
+
 To demonstrate Relay or Modify mode with a downstream UDP service on the same
-host, assign a second address before starting the demo:
-
-```bash
-sudo ip addr add 10.200.0.20/24 dev gsmtap-demo
-```
-
-Set **Listen on** to `10.200.0.10:4729` and **Forward to** to
-`10.200.0.20:4729`. The downstream application must bind a UDP socket to
-`10.200.0.20:4729`; relay sends selected packets there, while modify sends
-explicit replays and edited packets there.
-
-The generator sends to `10.200.0.10:4729` by default. Stop it with `Ctrl-C`,
-then remove the temporary interface when finished:
-
-```bash
-sudo ip link delete gsmtap-demo
-```
+host, have the service listen on another port, such as `127.0.0.1:4730`, and
+enter that address under **Forward to**. Relay sends selected packets there,
+while modify sends explicit replays and edited packets there.
 
 ## Reference harness
 
