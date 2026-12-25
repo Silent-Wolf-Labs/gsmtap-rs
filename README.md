@@ -4,7 +4,8 @@ gsmtap-rs is a Rust GSMTAP library, a web workbench for inspecting and
 forwarding live GSMTAP traffic, and a set of direct-call libosmocore reference
 harnesses whose recorded outputs are the baseline for osmocore-rs.
 
-- **Library:** GSMTAP header parsing and encoding in `src/gsmtap/`.
+- **Library:** GSMTAP header parsing and encoding, with the message types and Um
+  channels by name, in `src/gsmtap/`.
 - **Workbench:** `gsmtap-workbench`, a single-process web UI that listens for
   GSMTAP over UDP and can relay or edit and resend packets. It can tag received
   packets that exactly match a C-recorded reference vector.

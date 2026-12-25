@@ -79,6 +79,17 @@ test('displays supplied byte and word header lengths without deriving either val
   expect(node.querySelector('.gsmtap-header-table').textContent).toContain('16 bytes (4 words)');
 });
 
+test('shows the supplied type and subtype names beside their numbers', () => {
+  const cells = decoded => [...renderPacketDetails({ decoded }).querySelectorAll('.gsmtap-header-table tbody td')].map(cell => cell.textContent);
+
+  const named = cells({ messageType: 1, messageTypeName: 'Um', subtype: 0, subtypeName: 'Unknown' });
+  expect(named).toContain('Um (1)');
+  expect(named).toContain('Unknown (0)');
+  const unnamed = cells({ messageType: 200, messageTypeName: null, subtype: 7, subtypeName: null });
+  expect(unnamed).toContain('200');
+  expect(unnamed).toContain('7');
+});
+
 test('uses neutral placeholders for missing header and payload values', () => {
   const node = renderPacketDetails({ rawHex: 'CA', decoded: {} });
 
