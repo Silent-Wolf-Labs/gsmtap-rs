@@ -1,5 +1,5 @@
-use super::super::{config::Mode, dto::from_error, history::PacketStore, network::receive_loop};
-use super::socket;
+use super::super::{config::Mode, dto::record_from_bytes, history::PacketStore};
+use super::{receive_loop, socket};
 use std::sync::Arc;
 
 #[tokio::test]
@@ -8,13 +8,7 @@ async fn history_evicts_oldest_packets_and_counts_evictions() {
     let receiver_addr = receiver.local_addr().unwrap();
     let source = socket().await;
     let store = Arc::new(PacketStore::new(1));
-    let task = tokio::spawn(receive_loop(
-        receiver,
-        store.clone(),
-        Mode::Listen,
-        None,
-        Arc::new(socket().await),
-    ));
+    let task = tokio::spawn(receive_loop(receiver, store.clone(), Mode::Listen, None));
     for payload in [0xca, 0xcb] {
         source
             .send_to(
@@ -46,7 +40,7 @@ async fn forward_status_updates_do_not_shrink_history() {
     // Enough updates to exceed the size of the retained packets many times over.
     for id in 1..=100 {
         let peer = "127.0.0.1:9000".into();
-        let record = from_error("RX", Mode::Relay, peer, &[0xde, 0xad], "bad".into());
+        let record = record_from_bytes("RX", Mode::Relay, peer, &[0xde, 0xad]);
         store.record(record).await;
         for status in ["error: UDP destination lookup failed", "sent"] {
             assert!(store.update_forward_status(id, Some(status.into())).await);

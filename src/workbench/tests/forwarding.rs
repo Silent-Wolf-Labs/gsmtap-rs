@@ -1,5 +1,5 @@
-use super::super::{config::Mode, dto::from_decoded, network::receive_loop};
-use super::{config, socket, store, wait_for_records};
+use super::super::{config::Mode, dto::record_from_bytes};
+use super::{build_router, config, receive_loop, socket, store, wait_for_records};
 use http_body_util::BodyExt;
 use std::sync::Arc;
 use tower::ServiceExt;
@@ -15,7 +15,6 @@ async fn relay_ingress_records_without_forwarding_and_does_not_stop_receiving() 
         store.clone(),
         Mode::Relay,
         Some("255.255.255.255:4729".into()),
-        Arc::new(socket().await),
     ));
     for _ in 0..2 {
         source
@@ -44,14 +43,12 @@ async fn relay_ingress_records_without_forwarding_and_does_not_stop_receiving() 
 async fn relay_batch_forwarding_records_errors_and_increments_counters() {
     let store = store();
     let raw = [2, 4, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0];
-    let decoded = crate::gsmtap::parse(&raw).unwrap();
     store
-        .record(from_decoded(
+        .record(record_from_bytes(
             "RX",
             Mode::Relay,
             "127.0.0.1:1234".into(),
             &raw,
-            &decoded,
         ))
         .await;
     let id = store.list().await[0].id;
@@ -60,8 +57,7 @@ async fn relay_batch_forwarding_records_errors_and_increments_counters() {
         "127.0.0.1:0".parse().unwrap(),
         Some("255.255.255.255:4729".into()),
     );
-    let router =
-        super::super::network::build_router(config, store.clone(), Arc::new(socket().await));
+    let router = build_router(config, store.clone(), Arc::new(socket().await));
     let request_body = serde_json::json!({ "packetIds": [id] });
     let response = router
         .oneshot(
@@ -99,14 +95,12 @@ async fn relay_batch_forwarding_records_errors_and_increments_counters() {
 async fn modify_send_failure_is_recorded() {
     let store = store();
     let raw = [2, 4, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0];
-    let decoded = crate::gsmtap::parse(&raw).unwrap();
     store
-        .record(from_decoded(
+        .record(record_from_bytes(
             "RX",
             Mode::Listen,
             "127.0.0.1:1234".into(),
             &raw,
-            &decoded,
         ))
         .await;
     let config = config(
@@ -114,8 +108,7 @@ async fn modify_send_failure_is_recorded() {
         "127.0.0.1:0".parse().unwrap(),
         Some("255.255.255.255:4729".into()),
     );
-    let router =
-        super::super::network::build_router(config, store.clone(), Arc::new(socket().await));
+    let router = build_router(config, store.clone(), Arc::new(socket().await));
     let id = store.list().await[0].id;
     let response = router
         .oneshot(

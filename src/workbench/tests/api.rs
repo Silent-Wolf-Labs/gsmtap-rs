@@ -2,9 +2,10 @@ use super::super::{
     capture::CaptureControl,
     config::{Config, Mode},
     history::PacketStore,
-    network::{build_router, build_router_with_runtime},
-    runtime::{PipelineFactory, RuntimeHandle},
+    network::build_router_with_runtime,
+    runtime::RuntimeHandle,
 };
+use super::build_router;
 use axum::{
     body::Body,
     http::{Request, StatusCode},
@@ -15,18 +16,6 @@ use tokio::net::UdpSocket;
 use tower::ServiceExt;
 
 const PACKET: [u8; 17] = [2, 4, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0xca];
-
-struct RejectRelayPipeline;
-
-impl PipelineFactory for RejectRelayPipeline {
-    fn preflight(&self, mode: Mode, _forward: Option<&str>) -> Result<(), std::io::Error> {
-        if mode == Mode::Relay {
-            Err(std::io::Error::other("replacement startup failed"))
-        } else {
-            Ok(())
-        }
-    }
-}
 
 async fn put_mode(router: axum::Router, mode: &str) -> axum::response::Response {
     put_mode_with_forward(router, mode, None).await
@@ -183,7 +172,7 @@ async fn mode_api_switches_live_pipeline_clears_history_and_updates_authorizatio
 }
 
 #[tokio::test]
-async fn failed_mode_preflight_retains_listener_mode_and_packet_history() {
+async fn rejected_mode_change_retains_listener_mode_and_packet_history() {
     let config = Config::from_values(
         Mode::Listen,
         "127.0.0.1:0".parse().unwrap(),
@@ -194,14 +183,9 @@ async fn failed_mode_preflight_retains_listener_mode_and_packet_history() {
     )
     .unwrap();
     let store = Arc::new(PacketStore::new(8));
-    let runtime = RuntimeHandle::start_with_test_factory(
-        config.clone(),
-        store.clone(),
-        CaptureControl::default(),
-        Arc::new(RejectRelayPipeline),
-    )
-    .await
-    .unwrap();
+    let runtime = RuntimeHandle::start(config.clone(), store.clone(), CaptureControl::default())
+        .await
+        .unwrap();
     let listener = runtime.listen_addr().await.unwrap();
     let router = build_router_with_runtime(
         config,
@@ -218,8 +202,10 @@ async fn failed_mode_preflight_retains_listener_mode_and_packet_history() {
         .await
         .unwrap();
     wait_for_records(&store, 1).await;
-    let response = put_mode(router, "relay").await;
-    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    for forward in ["no-port", "host:port", "[::1]:9000"] {
+        let response = put_mode_with_forward(router.clone(), "relay", Some(forward)).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{forward}");
+    }
     assert_eq!(runtime.mode().await, Mode::Listen);
     assert_eq!(runtime.listen_addr().await, Some(listener));
     assert_eq!(store.list().await.len(), 1);
@@ -394,12 +380,11 @@ async fn packet_api_returns_bounded_recent_pages_in_chronological_order() {
     let store = Arc::new(PacketStore::new(1_200));
     for byte in 0..1_105u16 {
         store
-            .record(super::super::dto::from_error(
+            .record(super::super::dto::record_from_bytes(
                 "RX",
                 Mode::Listen,
                 "127.0.0.1:4729".into(),
                 &[byte as u8],
-                "test packet".into(),
             ))
             .await;
     }
@@ -566,14 +551,12 @@ async fn forward_packets_handles_unknown_ids_and_transmits_valid_packets() {
     let target_addr = target.local_addr().unwrap();
     let store = Arc::new(PacketStore::new(8));
     let raw = [2, 4, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0xca];
-    let decoded = crate::gsmtap::parse(&raw).unwrap();
     store
-        .record(super::super::dto::from_decoded(
+        .record(super::super::dto::record_from_bytes(
             "RX",
             Mode::Relay,
             "127.0.0.1:1234".into(),
             &raw,
-            &decoded,
         ))
         .await;
     let packet_id = store.list().await[0].id;

@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{net::SocketAddr, sync::Arc};
 
 use axum::{
     Json,
@@ -18,12 +18,16 @@ use super::{
     config::{Config, Mode},
     dto::{
         DecodedPacket, EncodeSendRequest, ForwardPacketsRequest, ForwardPacketsResponse,
-        PacketForwardResult, PacketRecord, SendResponse, decoded_from_packet, from_decoded,
-        from_error, hex, parse_hex,
+        PacketForwardResult, PacketRecord, SendResponse, decoded_from_packet, hex, now_ms,
+        parse_hex, record_from_bytes,
     },
+    forward,
     history::{PacketStore, RuntimeStats},
     runtime::RuntimeHandle,
 };
+
+/// A status and the message shown to the user.
+type ApiError = (StatusCode, String);
 
 #[derive(Clone)]
 pub struct AppState {
@@ -106,7 +110,7 @@ pub async fn status(State(state): State<AppState>) -> Json<StatusResponse> {
 pub async fn change_listen_address(
     State(state): State<AppState>,
     Json(request): Json<ListenRequest>,
-) -> Result<Json<ListenResponse>, (StatusCode, String)> {
+) -> Result<Json<ListenResponse>, ApiError> {
     let listen_address = request.listen_address.parse().map_err(|_| {
         (
             StatusCode::BAD_REQUEST,
@@ -117,14 +121,7 @@ pub async fn change_listen_address(
         .runtime
         .change_listen_address(listen_address)
         .await
-        .map_err(|error| {
-            let status = if error.kind() == std::io::ErrorKind::InvalidInput {
-                StatusCode::BAD_REQUEST
-            } else {
-                StatusCode::INTERNAL_SERVER_ERROR
-            };
-            (status, error.to_string())
-        })?;
+        .map_err(runtime_error)?;
     Ok(Json(ListenResponse {
         listen_address: listen_address.to_string(),
     }))
@@ -133,7 +130,7 @@ pub async fn change_listen_address(
 pub async fn change_mode(
     State(state): State<AppState>,
     Json(request): Json<ModeRequest>,
-) -> Result<Json<ModeResponse>, (StatusCode, String)> {
+) -> Result<Json<ModeResponse>, ApiError> {
     state
         .runtime
         .change_mode(request.mode, request.forward_address)
@@ -144,14 +141,7 @@ pub async fn change_mode(
                 forward_address,
             })
         })
-        .map_err(|error| {
-            let status = if error.kind() == std::io::ErrorKind::InvalidInput {
-                StatusCode::BAD_REQUEST
-            } else {
-                StatusCode::INTERNAL_SERVER_ERROR
-            };
-            (status, error.to_string())
-        })
+        .map_err(runtime_error)
 }
 
 #[derive(serde::Deserialize)]
@@ -196,7 +186,7 @@ pub const MAX_FORWARD_BATCH_SIZE: usize = 1_000;
 pub async fn forward_packets(
     State(state): State<AppState>,
     Json(request): Json<ForwardPacketsRequest>,
-) -> Result<Json<ForwardPacketsResponse>, (StatusCode, String)> {
+) -> Result<Json<ForwardPacketsResponse>, ApiError> {
     if state.runtime.mode().await != Mode::Relay {
         return Err((
             StatusCode::FORBIDDEN,
@@ -225,91 +215,49 @@ pub async fn forward_packets(
         )
     })?;
 
-    let resolved_destination = match tokio::net::lookup_host(&destination).await {
-        Ok(mut addresses) => match addresses.find(std::net::SocketAddr::is_ipv4) {
-            Some(address) => Ok(address),
-            None => Err("UDP destination resolved to no IPv4 addresses".to_string()),
-        },
-        Err(error) => Err(format!("UDP destination lookup failed: {error}")),
-    };
-
+    let address = forward::resolve(&destination).await;
     let mut results = Vec::with_capacity(request.packet_ids.len());
     for id in request.packet_ids {
-        let packet = state.store.get(id).await;
-        let Some(packet) = packet else {
-            results.push(PacketForwardResult {
-                packet_id: id,
-                status: "not found".into(),
-            });
-            continue;
+        let status = match state.store.get(id).await {
+            Some(packet) => forward_packet(&state, &packet, &address).await,
+            None => "not found".into(),
         };
-
-        let bytes = match parse_hex(&packet.raw_hex) {
-            Ok(bytes) => bytes,
-            Err(error) => {
-                let status = format!("error: {error}");
-                state
-                    .store
-                    .update_forward_status(id, Some(status.clone()))
-                    .await;
-                state.store.counters().forward_failed();
-                results.push(PacketForwardResult {
-                    packet_id: id,
-                    status,
-                });
-                continue;
-            }
-        };
-
-        match &resolved_destination {
-            Ok(addr) => match state.sender.send_to(&bytes, *addr).await {
-                Ok(_) => {
-                    let status = "sent".to_string();
-                    state
-                        .store
-                        .update_forward_status(id, Some(status.clone()))
-                        .await;
-                    state.store.counters().forward_sent();
-                    results.push(PacketForwardResult {
-                        packet_id: id,
-                        status,
-                    });
-                }
-                Err(error) => {
-                    let status = format!("error: UDP send failed: {error}");
-                    state
-                        .store
-                        .update_forward_status(id, Some(status.clone()))
-                        .await;
-                    state.store.counters().forward_failed();
-                    results.push(PacketForwardResult {
-                        packet_id: id,
-                        status,
-                    });
-                }
-            },
-            Err(lookup_err) => {
-                let status = format!("error: {lookup_err}");
-                state
-                    .store
-                    .update_forward_status(id, Some(status.clone()))
-                    .await;
-                state.store.counters().forward_failed();
-                results.push(PacketForwardResult {
-                    packet_id: id,
-                    status,
-                });
-            }
-        }
+        results.push(PacketForwardResult {
+            packet_id: id,
+            status,
+        });
     }
 
     Ok(Json(ForwardPacketsResponse { results }))
 }
 
+/// Sends a packet's original bytes, then records and returns the outcome.
+async fn forward_packet(
+    state: &AppState,
+    packet: &PacketRecord,
+    address: &Result<SocketAddr, String>,
+) -> String {
+    let result = match (parse_hex(&packet.raw_hex), address) {
+        (Ok(bytes), Ok(address)) => forward::send(&state.sender, &bytes, *address).await,
+        (Err(error), _) => Err(error),
+        (_, Err(error)) => Err(error.clone()),
+    };
+    match result {
+        Ok(()) => state.store.counters().forward_sent(),
+        Err(_) => state.store.counters().forward_failed(),
+    }
+    let status = forward::status(&result);
+    state
+        .store
+        .update_forward_status(packet.id, Some(status.clone()))
+        .await;
+    status
+}
+
 pub async fn encode_send(
     State(state): State<AppState>,
     Json(request): Json<EncodeSendRequest>,
-) -> Result<Json<SendResponse>, (StatusCode, String)> {
+) -> Result<Json<SendResponse>, ApiError> {
     require_modify(&state).await?;
     send_record(&state, encode_request(&request)?, None, true).await
 }
@@ -317,13 +265,9 @@ pub async fn encode_send(
 pub async fn replay(
     State(state): State<AppState>,
     Path(id): Path<u64>,
-) -> Result<Json<SendResponse>, (StatusCode, String)> {
+) -> Result<Json<SendResponse>, ApiError> {
     require_modify(&state).await?;
-    let packet = state
-        .store
-        .get(id)
-        .await
-        .ok_or((StatusCode::NOT_FOUND, "packet not found".into()))?;
+    let packet = find_packet(&state, id).await?;
     let bytes = parse_hex(&packet.raw_hex).map_err(bad_request)?;
     send_record(&state, bytes, Some(packet.raw_hex), false).await
 }
@@ -332,13 +276,9 @@ pub async fn modify_send(
     State(state): State<AppState>,
     Path(id): Path<u64>,
     Json(request): Json<EncodeSendRequest>,
-) -> Result<Json<SendResponse>, (StatusCode, String)> {
+) -> Result<Json<SendResponse>, ApiError> {
     require_modify(&state).await?;
-    let packet = state
-        .store
-        .get(id)
-        .await
-        .ok_or((StatusCode::NOT_FOUND, "packet not found".into()))?;
+    let packet = find_packet(&state, id).await?;
     if packet.decoded.is_none() {
         return Err(bad_request(
             "only successfully decoded packets can be modified",
@@ -372,13 +312,9 @@ pub async fn modify_preview(
     State(state): State<AppState>,
     Path(id): Path<u64>,
     Json(request): Json<EncodeSendRequest>,
-) -> Result<Json<ModifyPreview>, (StatusCode, String)> {
+) -> Result<Json<ModifyPreview>, ApiError> {
     require_modify(&state).await?;
-    let packet = state
-        .store
-        .get(id)
-        .await
-        .ok_or((StatusCode::NOT_FOUND, "packet not found".into()))?;
+    let packet = find_packet(&state, id).await?;
     let original = packet
         .decoded
         .as_ref()
@@ -478,7 +414,7 @@ fn push_change<T: ToString + PartialEq>(
     }
 }
 
-fn encode_request(request: &EncodeSendRequest) -> Result<Vec<u8>, (StatusCode, String)> {
+fn encode_request(request: &EncodeSendRequest) -> Result<Vec<u8>, ApiError> {
     if request.version != GSMTAP_VERSION {
         return Err(bad_request(ParseError::UnsupportedVersion {
             version: request.version,
@@ -513,22 +449,13 @@ async fn send_record(
     bytes: Vec<u8>,
     original: Option<String>,
     modified: bool,
-) -> Result<Json<SendResponse>, (StatusCode, String)> {
+) -> Result<Json<SendResponse>, ApiError> {
     let destination = state
         .runtime
         .forward()
         .await
         .ok_or_else(|| bad_request("a forward endpoint is required"))?;
-    let mut record = match crate::gsmtap::parse(&bytes) {
-        Ok(packet) => from_decoded("TX", Mode::Modify, "workbench".into(), &bytes, &packet),
-        Err(error) => from_error(
-            "TX",
-            Mode::Modify,
-            "workbench".into(),
-            &bytes,
-            error.to_string(),
-        ),
-    };
+    let mut record = record_from_bytes("TX", Mode::Modify, "workbench".into(), &bytes);
     record.destination = Some(destination.clone());
     record.source_address = state
         .sender
@@ -538,45 +465,44 @@ async fn send_record(
     record.modified = modified;
     record.original_raw_hex = original;
     record.final_raw_hex = Some(hex(&bytes));
-    let destination = match tokio::net::lookup_host(&destination).await {
-        Ok(mut addresses) => match addresses.find(std::net::SocketAddr::is_ipv4) {
-            Some(address) => address,
-            None => {
-                let message = "UDP destination resolved to no IPv4 addresses".to_string();
-                record.forward_status = Some(format!("error: {message}"));
-                state.store.record(record).await;
-                return Err((StatusCode::BAD_GATEWAY, message));
-            }
-        },
-        Err(error) => {
-            let message = format!("UDP destination lookup failed: {error}");
-            record.forward_status = Some(format!("error: {message}"));
-            state.store.record(record).await;
-            return Err((StatusCode::BAD_GATEWAY, message));
-        }
+    let result = match forward::resolve(&destination).await {
+        Ok(address) => forward::send(&state.sender, &bytes, address)
+            .await
+            .map(|()| address),
+        Err(error) => Err(error),
     };
-    if let Err(error) = state.sender.send_to(&bytes, destination).await {
-        record.forward_status = Some(format!("error: {error}"));
-        state.store.record(record).await;
-        return Err((StatusCode::BAD_GATEWAY, format!("UDP send failed: {error}")));
-    }
-    record.forward_status = Some("sent".into());
+    record.forward_status = Some(forward::status(&result));
     state.store.record(record).await;
+    let destination = result.map_err(|error| (StatusCode::BAD_GATEWAY, error))?;
     Ok(Json(SendResponse {
-        timestamp_ms: std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis(),
+        timestamp_ms: now_ms(),
         destination: destination.to_string(),
         encoded_hex: hex(&bytes),
     }))
 }
 
-fn bad_request(error: impl ToString) -> (StatusCode, String) {
+async fn find_packet(state: &AppState, id: u64) -> Result<PacketRecord, ApiError> {
+    state
+        .store
+        .get(id)
+        .await
+        .ok_or((StatusCode::NOT_FOUND, "packet not found".into()))
+}
+
+fn runtime_error(error: std::io::Error) -> ApiError {
+    let status = if error.kind() == std::io::ErrorKind::InvalidInput {
+        StatusCode::BAD_REQUEST
+    } else {
+        StatusCode::INTERNAL_SERVER_ERROR
+    };
+    (status, error.to_string())
+}
+
+fn bad_request(error: impl ToString) -> ApiError {
     (StatusCode::BAD_REQUEST, error.to_string())
 }
 
-async fn require_modify(state: &AppState) -> Result<(), (StatusCode, String)> {
+async fn require_modify(state: &AppState) -> Result<(), ApiError> {
     if state.runtime.mode().await == Mode::Modify {
         Ok(())
     } else {

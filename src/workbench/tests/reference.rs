@@ -1,10 +1,5 @@
-use super::super::{
-    config::Mode,
-    history::PacketStore,
-    network::{build_router, receive_loop},
-    reference::ReferenceVectors,
-};
-use super::{config, socket, wait_for_records};
+use super::super::{config::Mode, history::PacketStore, reference::ReferenceVectors};
+use super::{build_router, config, receive_loop, socket, wait_for_records};
 use axum::{
     body::Body,
     http::{Request, StatusCode},
@@ -119,13 +114,7 @@ async fn received_packets_are_tagged_and_counted() {
     ));
     let receiver = socket().await;
     let receiver_addr = receiver.local_addr().unwrap();
-    let task = tokio::spawn(receive_loop(
-        receiver,
-        store.clone(),
-        Mode::Listen,
-        None,
-        Arc::new(socket().await),
-    ));
+    let task = tokio::spawn(receive_loop(receiver, store.clone(), Mode::Listen, None));
     let (case, bytes) = committed_vectors().remove(0);
     let sender = socket().await;
     sender.send_to(&bytes, receiver_addr).await.unwrap();

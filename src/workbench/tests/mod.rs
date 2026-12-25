@@ -1,10 +1,17 @@
 use std::{sync::Arc, time::Duration};
 
 use super::{
+    capture::CaptureControl,
     config::{Config, Mode},
     history::PacketStore,
+    network::{build_router_with_runtime, inspection_worker_until, udp_receiver_until},
+    runtime::RuntimeHandle,
 };
-use tokio::net::UdpSocket;
+use axum::Router;
+use tokio::{
+    net::UdpSocket,
+    sync::{broadcast, mpsc},
+};
 
 async fn wait_for_records(store: &PacketStore, count: usize) {
     tokio::time::timeout(Duration::from_secs(1), async {
@@ -26,6 +33,45 @@ async fn socket() -> UdpSocket {
 
 fn store() -> Arc<PacketStore> {
     Arc::new(PacketStore::new(8))
+}
+
+fn build_router(config: Config, store: Arc<PacketStore>, sender: Arc<UdpSocket>) -> Router {
+    build_router_with_capture(config, store, sender, CaptureControl::default())
+}
+
+fn build_router_with_capture(
+    config: Config,
+    store: Arc<PacketStore>,
+    sender: Arc<UdpSocket>,
+    capture: CaptureControl,
+) -> Router {
+    let runtime = RuntimeHandle::detached(config.clone(), store.clone(), capture.clone());
+    build_router_with_runtime(config, store, sender, capture, runtime)
+}
+
+/// Runs the receiver and the worker as the runtime does, until aborted.
+async fn receive_loop(
+    socket: UdpSocket,
+    store: Arc<PacketStore>,
+    mode: Mode,
+    forward: Option<String>,
+) -> Result<(), std::io::Error> {
+    receive_loop_with_capture(socket, store, mode, forward, CaptureControl::default()).await
+}
+
+async fn receive_loop_with_capture(
+    socket: UdpSocket,
+    store: Arc<PacketStore>,
+    mode: Mode,
+    forward: Option<String>,
+    capture: CaptureControl,
+) -> Result<(), std::io::Error> {
+    let (ingress_tx, ingress_rx) = mpsc::channel(16);
+    let (shutdown, _) = broadcast::channel(1);
+    tokio::select! {
+        result = udp_receiver_until(Arc::new(socket), ingress_tx, store.clone(), capture, shutdown.subscribe()) => result,
+        result = inspection_worker_until(ingress_rx, store, mode, forward, shutdown.subscribe()) => result,
+    }
 }
 
 mod api;

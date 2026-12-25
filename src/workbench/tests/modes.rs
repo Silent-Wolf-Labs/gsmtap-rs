@@ -1,8 +1,5 @@
-use super::super::{
-    config::Mode,
-    network::{build_router, receive_loop},
-};
-use super::{config, socket, store, wait_for_records};
+use super::super::config::Mode;
+use super::{build_router, config, receive_loop, socket, store, wait_for_records};
 use axum::{
     body::Body,
     http::{Request, StatusCode},
@@ -38,13 +35,7 @@ async fn listen_mode_receives_without_allowing_transmission() {
         store.clone(),
         Arc::new(socket().await),
     );
-    let task = tokio::spawn(receive_loop(
-        receiver,
-        store.clone(),
-        Mode::Listen,
-        None,
-        Arc::new(socket().await),
-    ));
+    let task = tokio::spawn(receive_loop(receiver, store.clone(), Mode::Listen, None));
     socket()
         .await
         .send_to(&PACKET, receiver_addr)
@@ -91,7 +82,6 @@ async fn relay_records_valid_and_malformed_datagrams_without_automatic_forwardin
         store.clone(),
         Mode::Relay,
         Some(forward.clone()),
-        Arc::new(socket().await),
     ));
     for expected in [PACKET.to_vec(), vec![0xde, 0xad, 0xbe, 0xef]] {
         source.send_to(&expected, listen).await.unwrap();
@@ -165,7 +155,6 @@ async fn relay_mode_batch_forwarding_sends_selected_packets() {
         store.clone(),
         Mode::Relay,
         Some(forward),
-        Arc::new(socket().await),
     ));
     source.send_to(&PACKET, listen).await.unwrap();
     wait_for_records(&store, 1).await;
@@ -213,7 +202,6 @@ async fn modify_fixture() -> (
         store.clone(),
         Mode::Modify,
         config.gsmtap_forward.clone(),
-        Arc::new(socket().await),
     ));
     source.send_to(&PACKET, config.gsmtap_listen).await.unwrap();
     wait_for_records(&store, 1).await;
