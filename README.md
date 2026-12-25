@@ -104,7 +104,7 @@ Use **Pause Capture** in the status card to temporarily stop accepting incoming
 datagrams; select **Resume Capture** to begin receiving them again. Existing
 history remains available while capture is paused.
 
-![Pause and resume capture in listen mode](docs/listen_playPause_demo.gif)
+![Pause and resume capture in listen mode](docs/listen_playPause_demo.webp)
 
 #### Relay mode: inspect and forward selected packets
 
@@ -113,7 +113,7 @@ Select one or more packets in the UI, then choose **Forward selected**. The
 workbench sends the original bytes to the forward target configured in the UI;
 the target sees the workbench host or container as the UDP source.
 
-![Forward selected packets in relay mode](docs/relay_forward_demo.gif)
+![Forward selected packets in relay mode](docs/relay_forward_demo.webp)
 
 #### Modify mode: capture, edit, preview, and send
 
@@ -122,7 +122,7 @@ decoded received packet, change its editable fields, choose **Preview changes**,
 and then choose **Confirm and send** to send the edited copy to the configured
 target. Incoming traffic is never held while an operator edits a packet.
 
-![Modify, preview, and send a packet](docs/modify_modify_demo.gif)
+![Modify, preview, and send a packet](docs/modify_modify_demo.webp)
 
 #### Change mode or listen address in the UI
 
@@ -132,7 +132,7 @@ target, and select the activation button. Switching back to Listen removes the
 active forward target. Changing the mode or forward target clears the packet
 history; the capture state is preserved.
 
-![Switch from listen to relay mode](docs/switch_to_relay_mode_demo.gif)
+![Switch from listen to relay mode](docs/switch_to_relay_mode_demo.webp)
 
 The **Listen on** field changes the active GSMTAP UDP listener without a
 restart. Enter an IPv4 `address:port` and select **Save**. The address must
@@ -143,7 +143,7 @@ If receiving stops because of an error, the status card says so and `/api/status
 reports a `receiveState` of `stopped` instead of `listening`. Select **Save** to
 start it again.
 
-![Change the listen address](docs/listen_changeAddress_demo.gif)
+![Change the listen address](docs/listen_changeAddress_demo.webp)
 
 For mode-by-mode use cases, see
 [Mode use cases](docs/mode-use-cases.md).
