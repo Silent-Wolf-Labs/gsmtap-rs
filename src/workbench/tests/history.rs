@@ -1,4 +1,4 @@
-use super::super::{config::Mode, history::PacketStore, network::receive_loop};
+use super::super::{config::Mode, dto::from_error, history::PacketStore, network::receive_loop};
 use super::socket;
 use std::sync::Arc;
 
@@ -38,4 +38,23 @@ async fn history_evicts_oldest_packets_and_counts_evictions() {
     assert!(history[0].raw_hex.ends_with("CB"));
     assert_eq!(store.counters().snapshot().history_dropped, 1);
     task.abort();
+}
+
+#[tokio::test]
+async fn forward_status_updates_do_not_shrink_history() {
+    let store = PacketStore::new(4);
+    // Enough updates to exceed the size of the retained packets many times over.
+    for id in 1..=100 {
+        let peer = "127.0.0.1:9000".into();
+        let record = from_error("RX", Mode::Relay, peer, &[0xde, 0xad], "bad".into());
+        store.record(record).await;
+        for status in ["error: UDP destination lookup failed", "sent"] {
+            assert!(store.update_forward_status(id, Some(status.into())).await);
+        }
+        assert_eq!(store.list().await.len() as u64, id.min(4));
+    }
+    assert!(!store.update_forward_status(1, Some("sent".into())).await);
+
+    store.clear().await;
+    assert!(store.list().await.is_empty());
 }
