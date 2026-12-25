@@ -12,7 +12,7 @@ use tokio_stream::{
     wrappers::{BroadcastStream, errors::BroadcastStreamRecvError},
 };
 
-use crate::gsmtap::{GsmtapEncodeInput, GsmtapHeader};
+use crate::gsmtap::{GSMTAP_VERSION, GsmtapEncodeInput, GsmtapHeader, ParseError};
 
 use super::{
     capture::CaptureControl,
@@ -848,6 +848,11 @@ fn push_change<T: ToString + PartialEq>(
 }
 
 fn encode_request(request: &EncodeSendRequest) -> Result<Vec<u8>, (StatusCode, String)> {
+    if request.version != GSMTAP_VERSION {
+        return Err(bad_request(ParseError::UnsupportedVersion {
+            version: request.version,
+        }));
+    }
     let extension = parse_hex(&request.extension_hex).map_err(bad_request)?;
     let payload = parse_hex(&request.payload_hex).map_err(bad_request)?;
     GsmtapEncodeInput::new(

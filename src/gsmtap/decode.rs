@@ -97,5 +97,12 @@ mod tests {
                 actual: 16
             })
         );
+        let mut unsupported = [0; 16];
+        unsupported[0] = 3;
+        unsupported[1] = 4;
+        assert_eq!(
+            parse(&unsupported),
+            Err(ParseError::UnsupportedVersion { version: 3 })
+        );
     }
 }

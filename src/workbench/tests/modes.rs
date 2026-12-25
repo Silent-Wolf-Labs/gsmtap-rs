@@ -313,3 +313,39 @@ async fn modify_send_and_replay_transmit_expected_packets() {
             == Some("02 04 01 00 00 01 00 00 00 00 00 01 00 00 00 00 CA")
         && packet.source_address.is_some()));
 }
+
+#[tokio::test]
+async fn unsupported_versions_are_rejected_without_sending_or_recording() {
+    let (router, store, target, id) = modify_fixture().await;
+    let mut request = valid_encode_request();
+    request["version"] = 3.into();
+    for path in [
+        format!("/api/packets/{id}/modify-preview"),
+        format!("/api/packets/{id}/modify-send"),
+        "/api/encode-send".to_string(),
+    ] {
+        let response = router
+            .clone()
+            .oneshot(
+                Request::post(&path)
+                    .header("content-type", "application/json")
+                    .body(Body::from(request.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{path}");
+        let body = response.into_body().collect().await.unwrap().to_bytes();
+        assert_eq!(&body[..], b"unsupported GSMTAP version: 3", "{path}");
+    }
+    assert_eq!(store.list().await.len(), 1);
+    let mut received = [0u8; 64];
+    assert!(
+        tokio::time::timeout(
+            std::time::Duration::from_millis(50),
+            target.recv_from(&mut received)
+        )
+        .await
+        .is_err()
+    );
+}
