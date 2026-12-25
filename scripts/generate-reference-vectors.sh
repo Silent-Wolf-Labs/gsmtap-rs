@@ -126,6 +126,10 @@ mkdir -p "$gsm0808_output_dir"
 "$repository_root/reference/gsm0808/run_group_call_vector.sh" > "$gsm0808_output_dir/group_call_vectors.ndjson"
 "$repository_root/reference/gsm0808/run_location_vector.sh" > "$gsm0808_output_dir/location_vectors.ndjson"
 
+bsslap_output_dir="$output_dir/bsslap"
+mkdir -p "$bsslap_output_dir"
+"$repository_root/reference/bsslap/run_bsslap_vector.sh" > "$bsslap_output_dir/bsslap_vectors.ndjson"
+
 tlv_output_dir="$output_dir/tlv"
 mkdir -p "$tlv_output_dir"
 "$repository_root/reference/tlv/run_tlv_vector.sh" > "$tlv_output_dir/tlv_vectors.ndjson"
