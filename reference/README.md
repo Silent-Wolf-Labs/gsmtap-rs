@@ -56,6 +56,7 @@ compatibility tests.
 | BSSMAP handover messages | [`gsm0808/`](gsm0808/README.md) | `tests/vectors/gsm0808/` | `gsm0808_create_handover_required`, `gsm0808_create_handover_required_reject`, `gsm0808_create_handover_request`, `gsm0808_create_handover_request_ack`, `gsm0808_create_handover_request_ack2`, `gsm0808_create_handover_command`, `gsm0808_create_handover_detect`, `gsm0808_create_handover_succeeded`, `gsm0808_create_handover_complete`, `gsm0808_create_handover_failure`, `gsm0808_create_handover_performed` |
 | BSSMAP group calls | [`gsm0808/`](gsm0808/README.md) | `tests/vectors/gsm0808/` | `gsm0808_enc_group_callref`, `gsm0808_dec_group_callref`, `gsm0808_enc_priority`, `gsm0808_dec_priority`, `gsm0808_enc_vgcs_feature_flags`, `gsm0808_dec_vgcs_feature_flags`, `gsm0808_enc_data_identity`, `gsm0808_dec_data_identity`, `gsm0808_enc_msisdn`, `gsm0808_dec_msisdn`, `gsm0808_enc_talker_identity`, `gsm0808_dec_talker_identity`, `gsm0808_enc_assign_req`, `gsm0808_dec_assign_req`, `gsm0808_create_vgcs_vbs_setup`, `gsm0808_create_vgcs_vbs_setup_ack`, `gsm0808_create_vgcs_vbs_setup_refuse`, `gsm0808_create_vgcs_vbs_assign_req`, `gsm0808_create_vgcs_vbs_assign_res`, `gsm0808_create_vgcs_vbs_assign_fail`, `gsm0808_create_uplink_request`, `gsm0808_create_uplink_request_ack`, `gsm0808_create_uplink_request_cnf`, `gsm0808_create_uplink_app_data`, `gsm0808_create_uplink_release_ind`, `gsm0808_create_uplink_reject_cmd`, `gsm0808_create_uplink_release_cmd`, `gsm0808_create_uplink_seized_cmd`, `gsm0808_create_vgcs_additional_info`, `gsm0808_create_vgcs_vbs_area_cell_info`, `gsm0808_create_vgcs_vbs_assign_stat`, `gsm0808_create_vgcs_sms`, `gsm0808_create_notification_data` |
 | BSSMAP location services | [`gsm0808/`](gsm0808/README.md) | `tests/vectors/gsm0808/` | `gsm0808_create_perform_location_request`, `gsm0808_create_perform_location_response`, `gsm0808_create_perform_location_abort`, `osmo_bssmap_le_ie_enc_location_type`, `osmo_bssmap_le_ie_dec_location_type`, `osmo_lcs_cause_enc`, `osmo_lcs_cause_dec`, `osmo_gad_enc`, `osmo_gad_dec`, `osmo_gad_raw_read`, `osmo_gad_raw_write`, `osmo_gad_to_str_buf`, `osmo_gad_type_name`, `osmo_gad_enc_lat`, `osmo_gad_dec_lat`, `osmo_gad_enc_lon`, `osmo_gad_dec_lon`, `osmo_gad_enc_unc`, `osmo_gad_dec_unc` |
+| BSSLAP | [`bsslap/`](bsslap/README.md) | `tests/vectors/bsslap/` | `osmo_bsslap_enc`, `osmo_bsslap_dec`, `osmo_bsslap_msgt_names` |
 | TLV | [`tlv/`](tlv/README.md) | `tests/vectors/tlv/` | `tlv_*`, `osmo_tlvp_*`, `osmo_shift_*`, `osmo_tlv_prot_*`, `msgb_*` TLV helpers |
 | Bit vectors | [`bitvec/`](bitvec/README.md) | `tests/vectors/bitvec/` | `bitvec_*` |
 | Message buffers | [`msgb/`](msgb/README.md) | `tests/vectors/msgb/` | `msgb_*` |
@@ -90,14 +91,14 @@ directory and rejects `LIBOSMOCORE_ROOT` values that point elsewhere.
 
 ## Two kinds of runner
 
-**Library runners** (gsmtap, bcd, hexparse, bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0808, gsm0503, codec, tlv,
+**Library runners** (gsmtap, bcd, hexparse, bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0808, bsslap, gsm0503, codec, tlv,
 bitvec, msgb, prim, crc, network) run `make` in the checkout's `src/core` and link
-the harness against that library with an rpath; gsm0502, gsm_utils, a5, comp128, auth, gea, kdf, gsm23236, gsm48, gsm48_ie, gsm0808 and tlv also build and link
+the harness against that library with an rpath; gsm0502, gsm_utils, a5, comp128, auth, gea, kdf, gsm23236, gsm48, gsm48_ie, gsm0808, bsslap and tlv also build and link
 `src/gsm`, kasumi, tuak and gsm23003 build `src/isdn` and `src/gsm` and link `src/gsm`'s internal
 `libgsmint.a` archive, osmo-auc-gen builds `src/isdn` and `src/gsm` and compiles the checkout's
 `utils/osmo-auc-gen.c` against them, gsm0503 also builds `src/codec`, `src/gsm` and `src/coding`, and codec builds and links `src/codec`. All except
 gsmtap first check SHA-256 hashes of the C sources and headers they exercise. The
-bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0808, gsm0503, codec, tlv, bitvec, msgb, prim, crc and network runners
+bits, base64, prbs, use_count, strrb, sockaddr_str, gsm0502, gsm_utils, a5, comp128, auth, kasumi, gea, tuak, kdf, osmo-auc-gen, gsm23003, gsm23236, gsm48, gsm48_ie, gsm0808, bsslap, gsm0503, codec, tlv, bitvec, msgb, prim, crc and network runners
 also replace `LD_LIBRARY_PATH` and clear
 `LD_PRELOAD` at run time. Their fixtures are JSON, NDJSON or TSV.
 
