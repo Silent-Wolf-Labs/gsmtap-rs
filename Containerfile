@@ -18,6 +18,8 @@ ENTRYPOINT ["python", "/opt/traffic/replay.py"]
 
 # Last, so the workbench is the default build target.
 FROM docker.io/library/alpine:3.22 AS workbench
+# The base image can lag behind the security updates in its package repository.
+RUN apk upgrade --no-cache
 COPY --from=builder /usr/local/bin/gsmtap-workbench /usr/local/bin/gsmtap-workbench
 COPY tests/vectors/*.json /usr/share/gsmtap-rs/vectors/
 USER 65534:65534
